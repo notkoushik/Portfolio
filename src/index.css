@@ -1,0 +1,412 @@
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,700;1,900&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Fira+Code:wght@300;400;500;600&family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Inter+Tight:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@300;400;500;600&display=swap');
+@import 'tailwindcss';
+
+@layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* ── Custom Selection Color (Neon Lime on Black instead of random blue) ── */
+::selection {
+  background-color: #c5f82a !important;
+  color: #0a0a0a !important;
+}
+
+::-moz-selection {
+  background-color: #c5f82a !important;
+  color: #0a0a0a !important;
+}
+
+*::selection {
+  background-color: #c5f82a !important;
+  color: #0a0a0a !important;
+}
+
+/* ── Typography Utility Classes ── */
+.font-cond {
+  font-family: 'Barlow Condensed', sans-serif;
+}
+
+.font-sans-dm {
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.font-ui {
+  font-family: 'Inter Tight', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.font-mono {
+  font-family: 'Fira Code', 'JetBrains Mono', monospace;
+}
+
+.font-plex-mono {
+  font-family: 'IBM Plex Mono', 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Marquee Animation ── */
+@keyframes slide {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.marquee {
+  animation: slide 30s linear infinite;
+  display: flex;
+  white-space: nowrap;
+}
+
+.marquee:hover {
+  animation-play-state: paused;
+}
+
+/* ── Custom Scrollbar ── */
+::-webkit-scrollbar {
+  width: 5px;
+}
+::-webkit-scrollbar-track {
+  background: #0a0a0a;
+}
+::-webkit-scrollbar-thumb {
+  background: #262626;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #c5f82a;
+}
+
+/* ── Smooth Reveal Animations ── */
+.rise {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.rise.in {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ── Modal Entrance & Glassmorphism ── */
+@keyframes modalBackdropFade {
+  from {
+    opacity: 0;
+    backdrop-filter: blur(0px);
+  }
+  to {
+    opacity: 1;
+    backdrop-filter: blur(16px);
+  }
+}
+
+@keyframes modalContentPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.97) translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-backdrop {
+  animation: modalBackdropFade 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-modal-pop {
+  animation: modalContentPop 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* ── Dotted Blueprint Matrix Background ── */
+.matrix-grid {
+  background-image: radial-gradient(rgba(197, 248, 42, 0.07) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* ── Circuit Schematic Animation Tokens ── */
+@keyframes circuitDash {
+  to {
+    stroke-dashoffset: -40;
+  }
+}
+
+.animate-circuit-dash {
+  animation: circuitDash 1.2s linear infinite;
+}
+
+@keyframes beaconExpand {
+  0% {
+    r: 8;
+    opacity: 0.9;
+    stroke-width: 2;
+  }
+  100% {
+    r: 26;
+    opacity: 0;
+    stroke-width: 0.5;
+  }
+}
+
+.animate-beacon-ring {
+  animation: beaconExpand 1.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+@keyframes orbitSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-orbit-spin {
+  animation: orbitSpin 3s linear infinite;
+}
+
+.animate-orbit-spin-fast {
+  animation: orbitSpin 1.4s linear infinite;
+}
+
+@keyframes pulseBreathing {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 0px rgba(197, 248, 42, 0);
+  }
+  50% {
+    transform: scale(1.08);
+    box-shadow: 0 0 16px rgba(197, 248, 42, 0.4);
+  }
+}
+
+.animate-keka-breathe {
+  animation: pulseBreathing 1.8s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+
+@keyframes circuitDashReverse {
+  to {
+    stroke-dashoffset: 40;
+  }
+}
+
+.animate-circuit-dash-reverse {
+  animation: circuitDashReverse 1.2s linear infinite;
+}
+
+@keyframes pulseHalo {
+  0%, 100% {
+    opacity: 0.4;
+    filter: drop-shadow(0 0 3px rgba(197, 248, 42, 0.3));
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 0 10px rgba(197, 248, 42, 0.8));
+  }
+}
+
+.animate-pulse-halo {
+  animation: pulseHalo 2s ease-in-out infinite;
+}
+
+/* ==========================================================================
+   KEKA ULTRA-SMOOTH STARTUP / INGRESS ENGINE (Safari WebKit & Blink Validated)
+   ========================================================================== */
+
+/* 1. Source Node Inhale & Elastic Snap (0ms - 450ms) */
+@keyframes kekaNodeIngress {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: drop-shadow(0 0 0px rgba(197, 248, 42, 0));
+  }
+  25% {
+    /* Anticipatory Inward Compression (Inhale) */
+    transform: translate3d(0, 0, 0) scale(0.93);
+    filter: drop-shadow(0 0 8px rgba(197, 248, 42, 0.7));
+  }
+  50% {
+    /* Kinetic Release Overshoot */
+    transform: translate3d(0, 0, 0) scale(1.10);
+    filter: drop-shadow(0 0 18px rgba(197, 248, 42, 0.95));
+  }
+  75% {
+    /* Harmonic Settlement */
+    transform: translate3d(0, 0, 0) scale(0.98);
+  }
+  100% {
+    /* Equilibrium Return */
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: drop-shadow(0 0 8px rgba(197, 248, 42, 0.3));
+  }
+}
+
+.animate-keka-startup {
+  transform-box: fill-box;
+  transform-origin: center;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  animation: kekaNodeIngress 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* 2. Ignition Micro-Shockwave Ring */
+@keyframes kekaShockwave {
+  0% {
+    r: 6px;
+    stroke-width: 2.4px;
+    opacity: 0.95;
+  }
+  60% {
+    opacity: 0.5;
+  }
+  100% {
+    r: 28px;
+    stroke-width: 0.4px;
+    opacity: 0;
+  }
+}
+
+.animate-keka-shockwave {
+  transform-box: fill-box;
+  transform-origin: center;
+  pointer-events: none;
+  animation: kekaShockwave 0.55s cubic-bezier(0.1, 0.9, 0.2, 1) forwards;
+}
+
+/* 3. Aerodynamic Teardrop Comet Ejection */
+@keyframes kekaCometLaunch {
+  0% {
+    transform: translate3d(0, 0, 0) scaleX(1) scaleY(1);
+    opacity: 0;
+  }
+  20% {
+    /* Extrusion stretch */
+    transform: translate3d(6px, 0, 0) scaleX(2.2) scaleY(0.75);
+    opacity: 1;
+  }
+  50% {
+    /* Peak aerodynamic stretch */
+    transform: translate3d(32px, 0, 0) scaleX(3.0) scaleY(0.7);
+    opacity: 1;
+  }
+  80% {
+    /* Viscous contraction into cruise mode */
+    transform: translate3d(70px, 0, 0) scaleX(1.3) scaleY(0.9);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(100px, 0, 0) scaleX(1) scaleY(1);
+    opacity: 1;
+  }
+}
+
+/* 4. Conduit Organic Gradient Ingestion Wipe */
+@keyframes kekaConduitWipe {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 0.2;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+.animate-conduit-ingress {
+  animation: kekaConduitWipe 0.5s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+}
+
+/* ==========================================================================
+   CONTINUOUS UNBROKEN 3D GYROSCOPE & CUBE EXTENSION ENGINE
+   ========================================================================== */
+
+@keyframes gyroSpinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes gyroSpinReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+.animate-gyro-1 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: gyroSpinSlow 6s linear infinite;
+}
+
+.animate-gyro-2 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: gyroSpinReverse 4.8s linear infinite;
+}
+
+.animate-gyro-3 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: gyroSpinSlow 8s linear infinite;
+}
+
+@keyframes cubeFloatSoftA {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-9px) scale(1.08);
+  }
+}
+
+@keyframes cubeFloatSoftB {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(8px) scale(0.94);
+  }
+}
+
+.animate-cube-float-a {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cubeFloatSoftA 2.6s ease-in-out infinite;
+}
+
+.animate-cube-float-b {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cubeFloatSoftB 3.2s ease-in-out infinite;
+}
+
+@keyframes internalVoxelFlow {
+  0% {
+    background-position: 0px 0px;
+  }
+  100% {
+    background-position: 64px 64px;
+  }
+}
+
+.animate-voxel-pattern {
+  animation: internalVoxelFlow 3s linear infinite;
+}
+

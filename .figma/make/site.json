@@ -1,0 +1,11 @@
+{
+  "title": "Koushik Botcha — Backend Software Engineer & AI Systems Architect",
+  "description": "Portfolio of Koushik Botcha. Backend Software Engineer specializing in scalable API architecture, relational database design, and AI systems integration.",
+  "robots": {
+    "index": true
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
