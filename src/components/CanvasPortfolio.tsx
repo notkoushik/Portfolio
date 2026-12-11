@@ -1608,7 +1608,7 @@ function FrameShell({
   onHover: (hovered: boolean) => void
   children: React.ReactNode
 }) {
-  const highlighted = active || hovered
+  const highlighted = hovered
   return (
     <div
       onClick={onSelect}
@@ -1633,7 +1633,7 @@ function FrameShell({
           transform: `scale(${invScale})`,
           transformOrigin: "0 100%",
           fontSize: "13px",
-          color: highlighted ? L : DM,
+          color: active || hovered ? L : DM,
           whiteSpace: "nowrap",
           pointerEvents: "none",
         }}
@@ -1656,7 +1656,7 @@ function FrameShell({
           height: "100%",
           background: `color-mix(in oklch, ${frame.accent} 6%, #141518)`,
           borderRadius: "10px",
-          boxShadow: active
+          boxShadow: hovered
             ? `0 0 0 ${1.5 * invScale}px ${L}, 0 40px 120px -40px rgba(0,0,0,0.85)`
             : "0 0 0 1px hsla(0,0%,100%,0.07), 0 40px 120px -40px rgba(0,0,0,0.8)",
           transition: "box-shadow 0.22s ease",
@@ -1666,7 +1666,7 @@ function FrameShell({
         {children}
       </div>
 
-      {/* Zoom-Invariant Dimension Pill on Hover / Active */}
+      {/* Zoom-Invariant Dimension Pill on Hover Only */}
       {highlighted && (
         <div
           className="font-mono"
