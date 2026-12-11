@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useRef } from "react"
 import { RESUME_DATA, Project } from "./data/resumeData"
 import portraitImg from "./assets/portrait.jpg"
+import portraitDepth from "./assets/portrait-depth.png"
 import { ResumeModal } from "./components/ResumeModal"
 import { ArchitectureModal } from "./components/ArchitectureModal"
 import { PageLoader } from "./components/PageLoader"
+import { AsciiPortrait } from "./components/AsciiPortrait"
 import {
   MailIcon,
   PhoneIcon,
@@ -345,6 +347,7 @@ function Nav({
 function Hero({ onOpenResume }: { onOpenResume: () => void }) {
   const [copied, setCopied] = useState(false)
   const [cloned, setCloned] = useState(false)
+  const [portraitMode, setPortraitMode] = useState<"ascii" | "dither" | "photo">("ascii")
 
   const handleCopyEmail = () => {
     navigator.clipboard.writeText(RESUME_DATA.personal.email)
@@ -541,9 +544,9 @@ function Hero({ onOpenResume }: { onOpenResume: () => void }) {
           padding: "clamp(2.5rem, 5vh, 4.5rem) clamp(1.25rem, 5vw, 4rem)",
           display: "grid",
           gridTemplateColumns:
-            "repeat(auto-fit, minmax(min(100%, 440px), 1fr))",
-          gap: "3rem",
-          alignItems: "end",
+            "repeat(auto-fit, minmax(min(100%, 420px), 1fr))",
+          gap: "2.5rem",
+          alignItems: "center",
         }}
       >
         <div>
@@ -737,23 +740,92 @@ function Hero({ onOpenResume }: { onOpenResume: () => void }) {
           </div>
         </div>
 
-        {/* High-Contrast Photo with Lime Frame Accents from Figma */}
+        {/* Interactive 3D ASCII / High-Contrast Portrait with Lime Frame Accents */}
         <div
           className="hidden sm:block"
-          style={{ position: "relative", alignSelf: "end", justifySelf: "end" }}
+          style={{
+            position: "relative",
+            alignSelf: "center",
+            justifySelf: "end",
+            width: "clamp(320px, 38vw, 520px)",
+            maxWidth: "100%",
+          }}
         >
-          <div style={{ position: "relative", display: "inline-block" }}>
-            <img
-              src={portraitImg}
-              alt="Koushik Botcha"
+          {/* Terminal Mode Toggle Header */}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              background: BK,
+              border: `1px solid ${RU}`,
+              borderBottom: "none",
+              padding: "0.4rem 0.6rem",
+            }}
+          >
+            <span
+              className="font-mono"
               style={{
-                width: "clamp(240px, 28vw, 360px)",
-                height: "auto",
-                display: "block",
-                filter: "grayscale(100%) contrast(115%)",
-                border: `1px solid ${RU}`,
+                fontSize: "0.56rem",
+                color: DM,
+                letterSpacing: "0.12em",
               }}
-            />
+            >
+              {portraitMode === "ascii"
+                ? "3D // ASCII_MESH"
+                : portraitMode === "dither"
+                  ? "3D // BAYER_DITHER"
+                  : "RENDER // RAW_PHOTO"}
+            </span>
+            <div style={{ display: "flex", gap: "0.25rem" }}>
+              {(["ascii", "dither", "photo"] as const).map((mode) => {
+                const active = portraitMode === mode
+                return (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setPortraitMode(mode)}
+                    className="font-mono"
+                    style={{
+                      fontSize: "0.56rem",
+                      letterSpacing: "0.12em",
+                      textTransform: "uppercase",
+                      padding: "2px 6px",
+                      cursor: "pointer",
+                      border: `1px solid ${active ? L : RU}`,
+                      background: active ? "rgba(197, 248, 42, 0.12)" : "transparent",
+                      color: active ? L : DM,
+                      transition: "all 0.2s",
+                    }}
+                  >
+                    {mode}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          <div style={{ position: "relative", display: "block" }}>
+            {portraitMode === "photo" ? (
+              <img
+                src={portraitImg}
+                alt="Koushik Botcha"
+                style={{
+                  width: "100%",
+                  height: "auto",
+                  display: "block",
+                  filter: "grayscale(100%) contrast(115%)",
+                  border: `1px solid ${RU}`,
+                }}
+              />
+            ) : (
+              <AsciiPortrait
+                src={portraitImg}
+                depthSrc={portraitDepth}
+                mode={portraitMode}
+                alt="Koushik Botcha ASCII Portrait"
+              />
+            )}
             {/* Signature Lime Corner Accents from Figma */}
             <div
               style={{
@@ -763,6 +835,7 @@ function Hero({ onOpenResume }: { onOpenResume: () => void }) {
                 width: 36,
                 height: 36,
                 background: L,
+                pointerEvents: "none",
               }}
             />
             <div
@@ -774,6 +847,7 @@ function Hero({ onOpenResume }: { onOpenResume: () => void }) {
                 height: 22,
                 background: L,
                 opacity: 0.6,
+                pointerEvents: "none",
               }}
             />
           </div>
@@ -781,11 +855,8 @@ function Hero({ onOpenResume }: { onOpenResume: () => void }) {
           {/* Availability Status Tag */}
           <div
             style={{
-              position: "absolute",
-              bottom: -1,
-              left: 0,
-              right: 0,
               background: BK,
+              border: `1px solid ${RU}`,
               borderTop: `2px solid ${L}`,
               padding: "0.75rem 1rem",
               display: "flex",
