@@ -1,12 +1,21 @@
-import { defineConfig, type HtmlTagDescriptor, type Plugin } from "vite"
+import { defineConfig, loadEnv, type HtmlTagDescriptor, type Plugin } from "vite"
 import react from "@vitejs/plugin-react"
 import tailwindcss from "@tailwindcss/vite"
 import path from "node:path"
+import fs from "node:fs"
 
 import siteConfiguration from "./.figma/make/site.json"
 
 // Vite config — https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), "")
+  if (env.GROQ_API_KEY && !process.env.GROQ_API_KEY) {
+    process.env.GROQ_API_KEY = env.GROQ_API_KEY
+  }
+  if (env.GEMINI_API_KEY && !process.env.GEMINI_API_KEY) {
+    process.env.GEMINI_API_KEY = env.GEMINI_API_KEY
+  }
+
   // .figma/make/deploy-preview passes `--mode development` for cached-preview builds.
   const emitSourcemaps = mode === "development"
 
@@ -25,6 +34,7 @@ export default defineConfig(({ mode }) => {
       figmaErrorOverlayReplay(),
       figmaReactRefreshBoundaryFallback(),
       figmaMakeKitPlugin({ storiesGlob: "/src/**/*.stories.{ts,tsx,js,jsx}" }),
+      localChatApiPlugin(env),
     ],
     resolve: {
       alias: {
@@ -36,7 +46,7 @@ export default defineConfig(({ mode }) => {
       port: parseInt(process.env.PORT || "8443"),
       strictPort: true,
       watch: {
-        ignored: ["**/.figma/**"],
+        ignored: ["**/.figma/**", "**/*.glb", "**/src/assets/**"],
       },
     },
     preview: {
@@ -45,6 +55,62 @@ export default defineConfig(({ mode }) => {
     },
   }
 })
+
+function localChatApiPlugin(env: Record<string, string>): Plugin {
+  return {
+    name: "local-chat-api",
+    configureServer(server) {
+      server.middlewares.use("/api/chat", async (req, res, next) => {
+        if (req.method !== "POST") return next()
+        let body = ""
+        req.on("data", (chunk) => {
+          body += chunk
+        })
+        req.on("end", async () => {
+          try {
+            const parsed = JSON.parse(body || "{}")
+            const mod = await server.ssrLoadModule("/api/chat.ts")
+            let groqKey = env.GROQ_API_KEY || process.env.GROQ_API_KEY
+            let geminiKey = env.GEMINI_API_KEY || process.env.GEMINI_API_KEY
+            if (!groqKey && !geminiKey) {
+              const envPath = path.resolve(__dirname, ".env")
+              if (fs.existsSync(envPath)) {
+                const raw = fs.readFileSync(envPath, "utf-8")
+                for (const line of raw.split(/\r?\n/)) {
+                  const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.+?)\s*$/)
+                  if (m && m[1] === "GROQ_API_KEY") groqKey = m[2].replace(/^["']|["']$/g, "")
+                  if (m && m[1] === "GEMINI_API_KEY") geminiKey = m[2].replace(/^["']|["']$/g, "")
+                }
+              }
+            }
+            const mockReq = {
+              method: "POST",
+              body: parsed,
+              env: {
+                GROQ_API_KEY: groqKey,
+                GEMINI_API_KEY: geminiKey,
+              },
+            }
+            const mockRes = {
+              status(code: number) {
+                res.statusCode = code
+                return this
+              },
+              json(payload: unknown) {
+                res.setHeader("Content-Type", "application/json")
+                res.end(JSON.stringify(payload))
+              },
+            }
+            await mod.default(mockReq, mockRes)
+          } catch (err) {
+            res.statusCode = 500
+            res.end(JSON.stringify({ error: "Local chat error" }))
+          }
+        })
+      })
+    },
+  }
+}
 
 type FigmaSiteConfiguration = {
   title?: string

@@ -338,14 +338,8 @@ export function AsciiPortrait({
         last = now
         elapsed += dt
         const damping = 1 - Math.exp(-dt * 9)
-        yaw +=
-          ((pointer ? pointer.x * 0.36 : Math.sin(elapsed * 0.66) * 0.2) -
-            yaw) *
-          damping
-        pitch +=
-          ((pointer ? pointer.y * 0.13 : Math.sin(elapsed * 0.43) * 0.042) -
-            pitch) *
-          damping
+        yaw += ((pointer ? pointer.x * 0.26 : 0) - yaw) * damping
+        pitch += ((pointer ? pointer.y * 0.11 : 0) - pitch) * damping
         draw(motion.matches ? 0 : yaw, motion.matches ? 0 : pitch)
         setReady(true)
       }

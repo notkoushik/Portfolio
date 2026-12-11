@@ -1,11 +1,16 @@
-import React, { useState, useEffect, useRef } from "react"
+import React, { useState, useEffect, useRef, Suspense } from "react"
 import { RESUME_DATA, Project } from "./data/resumeData"
-import portraitImg from "./assets/portrait.jpg"
-import portraitDepth from "./assets/portrait-depth.png"
+import portraitImg from "./assets/portrait-custom.png"
 import { ResumeModal } from "./components/ResumeModal"
 import { ArchitectureModal } from "./components/ArchitectureModal"
-import { PageLoader } from "./components/PageLoader"
-import { AsciiPortrait } from "./components/AsciiPortrait"
+import { StudioPortrait } from "./components/StudioPortrait"
+import { CanvasPortfolio } from "./components/CanvasPortfolio"
+import { MobileCanvasView } from "./components/MobileCanvasView"
+import { PortfolioChatbot } from "./components/PortfolioChatbot"
+
+const DriveMode = React.lazy(() =>
+  import("./components/DriveMode").then((m) => ({ default: m.DriveMode })),
+)
 import {
   MailIcon,
   PhoneIcon,
@@ -26,6 +31,12 @@ const WH = "#f5f5f0" // Crisp White
 const DM = "#888888" // Dim Muted
 const RU = "#1e1e1e" // Subtle Rule Border
 const BG_CARD = "#121212"
+
+function trackEdge(e: React.MouseEvent<HTMLElement>) {
+  const rect = e.currentTarget.getBoundingClientRect()
+  e.currentTarget.style.setProperty("--mx", `${e.clientX - rect.left}px`)
+  e.currentTarget.style.setProperty("--my", `${e.clientY - rect.top}px`)
+}
 
 /* ── Section Label ── */
 function Label({ n, text }: { n: string text: string }) {
@@ -68,10 +79,10 @@ function Label({ n, text }: { n: string text: string }) {
 /* ══════════════════════════════════════════════════ NAV */
 function Nav({
   onOpenResume,
-  onReplayLoader,
+  onSwitchToCanvas,
 }: {
   onOpenResume: () => void
-  onReplayLoader?: () => void
+  onSwitchToCanvas?: () => void
 }) {
   const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
@@ -133,7 +144,7 @@ function Nav({
       {/* Desktop Links */}
       <div
         className="hidden lg:flex"
-        style={{ alignItems: "center", gap: "2rem" }}
+        style={{ alignItems: "center", gap: "1.25rem", whiteSpace: "nowrap" }}
       >
         {links.map((l) => (
           <a
@@ -159,16 +170,21 @@ function Nav({
           </a>
         ))}
 
-        {onReplayLoader && (
+        {onSwitchToCanvas && (
           <button
-            onClick={onReplayLoader}
-            className="font-mono flex items-center gap-1 text-[#777] hover:text-[#c5f82a] transition-colors cursor-pointer bg-transparent border-0"
-            title="Replay bootup animation"
+            onClick={onSwitchToCanvas}
+            className="font-mono"
+            style={{
+              fontSize: "0.65rem",
+              letterSpacing: "0.12em",
+              color: WH,
+              border: `1px solid ${RU}`,
+              padding: "6px 12px",
+              background: "#141414",
+              cursor: "pointer",
+            }}
           >
-            <span style={{ fontSize: "0.85rem" }}>↺</span>
-            <span style={{ fontSize: "0.65rem", letterSpacing: "0.14em" }}>
-              REPLAY
-            </span>
+            ⊞ Canvas view
           </button>
         )}
 
@@ -224,14 +240,13 @@ function Nav({
 
       {/* Mobile Toggle */}
       <button
-        className="lg:hidden"
+        className="flex lg:hidden"
         onClick={() => setOpen(!open)}
         aria-label="Toggle menu"
         style={{
           background: "none",
           border: "none",
           cursor: "pointer",
-          display: "flex",
           flexDirection: "column",
           gap: 5,
           padding: 6,
@@ -347,7 +362,6 @@ function Nav({
 function Hero({ onOpenResume }: { onOpenResume: () => void }) {
   const [copied, setCopied] = useState(false)
   const [cloned, setCloned] = useState(false)
-  const [portraitMode, setPortraitMode] = useState<"ascii" | "dither" | "photo">("ascii")
 
   const handleCopyEmail = () => {
     navigator.clipboard.writeText(RESUME_DATA.personal.email)
@@ -740,151 +754,18 @@ function Hero({ onOpenResume }: { onOpenResume: () => void }) {
           </div>
         </div>
 
-        {/* Interactive 3D ASCII / High-Contrast Portrait with Lime Frame Accents */}
+        {/* Clean Studio Portrait with Lime Frame Accents */}
         <div
-          className="hidden sm:block"
+          className="mx-auto sm:mx-0"
           style={{
             position: "relative",
             alignSelf: "center",
             justifySelf: "end",
-            width: "clamp(320px, 38vw, 520px)",
+            width: "clamp(260px, 34vw, 440px)",
             maxWidth: "100%",
           }}
         >
-          {/* Terminal Mode Toggle Header */}
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              background: BK,
-              border: `1px solid ${RU}`,
-              borderBottom: "none",
-              padding: "0.4rem 0.6rem",
-            }}
-          >
-            <span
-              className="font-mono"
-              style={{
-                fontSize: "0.56rem",
-                color: DM,
-                letterSpacing: "0.12em",
-              }}
-            >
-              {portraitMode === "ascii"
-                ? "3D // ASCII_MESH"
-                : portraitMode === "dither"
-                  ? "3D // BAYER_DITHER"
-                  : "RENDER // RAW_PHOTO"}
-            </span>
-            <div style={{ display: "flex", gap: "0.25rem" }}>
-              {(["ascii", "dither", "photo"] as const).map((mode) => {
-                const active = portraitMode === mode
-                return (
-                  <button
-                    key={mode}
-                    type="button"
-                    onClick={() => setPortraitMode(mode)}
-                    className="font-mono"
-                    style={{
-                      fontSize: "0.56rem",
-                      letterSpacing: "0.12em",
-                      textTransform: "uppercase",
-                      padding: "2px 6px",
-                      cursor: "pointer",
-                      border: `1px solid ${active ? L : RU}`,
-                      background: active ? "rgba(197, 248, 42, 0.12)" : "transparent",
-                      color: active ? L : DM,
-                      transition: "all 0.2s",
-                    }}
-                  >
-                    {mode}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
-          <div style={{ position: "relative", display: "block" }}>
-            {portraitMode === "photo" ? (
-              <img
-                src={portraitImg}
-                alt="Koushik Botcha"
-                style={{
-                  width: "100%",
-                  height: "auto",
-                  display: "block",
-                  filter: "grayscale(100%) contrast(115%)",
-                  border: `1px solid ${RU}`,
-                }}
-              />
-            ) : (
-              <AsciiPortrait
-                src={portraitImg}
-                depthSrc={portraitDepth}
-                mode={portraitMode}
-                alt="Koushik Botcha ASCII Portrait"
-              />
-            )}
-            {/* Signature Lime Corner Accents from Figma */}
-            <div
-              style={{
-                position: "absolute",
-                top: -6,
-                right: -6,
-                width: 36,
-                height: 36,
-                background: L,
-                pointerEvents: "none",
-              }}
-            />
-            <div
-              style={{
-                position: "absolute",
-                bottom: -6,
-                left: -6,
-                width: 22,
-                height: 22,
-                background: L,
-                opacity: 0.6,
-                pointerEvents: "none",
-              }}
-            />
-          </div>
-
-          {/* Availability Status Tag */}
-          <div
-            style={{
-              background: BK,
-              border: `1px solid ${RU}`,
-              borderTop: `2px solid ${L}`,
-              padding: "0.75rem 1rem",
-              display: "flex",
-              alignItems: "center",
-              gap: "0.6rem",
-            }}
-          >
-            <div
-              style={{
-                width: 8,
-                height: 8,
-                borderRadius: "50%",
-                background: "#10b981",
-                flexShrink: 0,
-              }}
-            />
-            <span
-              className="font-mono"
-              style={{
-                fontSize: "0.6rem",
-                color: WH,
-                letterSpacing: "0.14em",
-                fontWeight: 600,
-              }}
-            >
-              OPEN TO WORK — SEP 2026
-            </span>
-          </div>
+          <StudioPortrait src={portraitImg} alt="Koushik Botcha" showStatusBar />
         </div>
       </div>
 
@@ -1266,6 +1147,8 @@ function Experience() {
           {RESUME_DATA.experience.map((exp, idx) => (
             <div
               key={idx}
+              className="edge-spotlight"
+              onMouseMove={trackEdge}
               style={{
                 background: BG_CARD,
                 border: `1px solid ${RU}`,
@@ -1960,6 +1843,8 @@ function Honors() {
           {RESUME_DATA.achievements.map((item, idx) => (
             <div
               key={idx}
+              className="edge-spotlight"
+              onMouseMove={trackEdge}
               style={{
                 background: BG_CARD,
                 border: `1px solid ${RU}`,
@@ -2064,7 +1949,7 @@ function Honors() {
 }
 
 /* ══════════════════════════════════════════════════ CONTACT */
-function Contact({ onReplayLoader }: { onReplayLoader?: () => void }) {
+function Contact() {
   const [copied, setCopied] = useState(false)
   const [senderName, setSenderName] = useState("")
   const [senderTopic, setSenderTopic] = useState("Full-Time Backend Role")
@@ -2382,18 +2267,6 @@ function Contact({ onReplayLoader }: { onReplayLoader?: () => void }) {
               <span style={{ color: L, fontWeight: 700 }}>koushik.git</span> •
               BACKEND SOFTWARE ENGINEER
             </span>
-
-            {onReplayLoader && (
-              <button
-                onClick={onReplayLoader}
-                className="font-mono flex items-center gap-1.5 text-[#888] hover:text-[#c5f82a] transition-colors cursor-pointer bg-[#121212] border border-[#222] hover:border-[#c5f82a] px-2.5 py-1 text-xs"
-                style={{ fontSize: "0.62rem", letterSpacing: "0.14em" }}
-                title="Replay bootup animation"
-              >
-                <span>↺</span>
-                <span>REPLAY BOOTUP</span>
-              </button>
-            )}
           </div>
           <span
             className="font-mono"
@@ -2413,9 +2286,18 @@ function Contact({ onReplayLoader }: { onReplayLoader?: () => void }) {
 
 /* ══════════════════════════════════════════════════ APP */
 export default function App() {
-  const [showLoader, setShowLoader] = useState(true)
   const [resumeOpen, setResumeOpen] = useState(false)
   const [selectedProject, setSelectedProject] = useState<Project | null>(null)
+  const [isCompact, setIsCompact] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth < 1024 : false,
+  )
+  const [viewMode, setViewMode] = useState<"canvas" | "list" | "drive">("canvas")
+
+  useEffect(() => {
+    const onResize = () => setIsCompact(window.innerWidth < 1024)
+    window.addEventListener("resize", onResize)
+    return () => window.removeEventListener("resize", onResize)
+  }, [])
 
   return (
     <div
@@ -2426,20 +2308,75 @@ export default function App() {
         overflowX: "hidden",
       }}
     >
-      {showLoader && <PageLoader onComplete={() => setShowLoader(false)} />}
-      <Nav
-        onOpenResume={() => setResumeOpen(true)}
-        onReplayLoader={() => setShowLoader(true)}
-      />
-      <main style={{ paddingTop: 64 }}>
-        <Hero onOpenResume={() => setResumeOpen(true)} />
-        <Work onSelectProject={(p) => setSelectedProject(p)} />
-        <Experience />
-        <About onOpenResume={() => setResumeOpen(true)} />
-        <Skills />
-        <Honors />
-        <Contact onReplayLoader={() => setShowLoader(true)} />
-      </main>
+      {viewMode === "drive" ? (
+        <Suspense
+          fallback={
+            <div
+              className="font-mono"
+              style={{
+                position: "fixed",
+                inset: 0,
+                background: "#0f1012",
+                color: L,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontSize: "0.85rem",
+                letterSpacing: "0.1em",
+              }}
+            >
+              LOADING 3D GARAGE...
+            </div>
+          }
+        >
+          <DriveMode
+            onExitToCanvas={() => setViewMode("canvas")}
+            onOpenResume={() => setResumeOpen(true)}
+            onSelectProject={(p) => setSelectedProject(p)}
+          />
+        </Suspense>
+      ) : viewMode === "canvas" ? (
+        isCompact ? (
+          <MobileCanvasView
+            onOpenResume={() => setResumeOpen(true)}
+            onSelectProject={(p) => setSelectedProject(p)}
+            onEnterDrive={() => setViewMode("drive")}
+            onSwitchToList={() => setViewMode("list")}
+          />
+        ) : (
+          <CanvasPortfolio
+            onOpenResume={() => setResumeOpen(true)}
+            onSelectProject={(p) => setSelectedProject(p)}
+            onSwitchToList={() => setViewMode("list")}
+            onEnterDrive={() => setViewMode("drive")}
+          />
+        )
+      ) : (
+        <>
+          <Nav
+            onOpenResume={() => setResumeOpen(true)}
+            onSwitchToCanvas={() => setViewMode("canvas")}
+          />
+          <main style={{ paddingTop: 64 }}>
+            <Hero onOpenResume={() => setResumeOpen(true)} />
+            <Work onSelectProject={(p) => setSelectedProject(p)} />
+            <Experience />
+            <About onOpenResume={() => setResumeOpen(true)} />
+            <Skills />
+            <Honors />
+            <Contact />
+          </main>
+        </>
+      )}
+
+      {/* Resume-Trained Portfolio Assistant */}
+      {viewMode !== "drive" && (
+        <PortfolioChatbot
+          onSelectProject={(p) => setSelectedProject(p)}
+          onOpenResume={() => setResumeOpen(true)}
+          isCanvasDesktop={viewMode === "canvas" && !isCompact}
+        />
+      )}
 
       {/* Official Curriculum Vitae Modal */}
       <ResumeModal isOpen={resumeOpen} onClose={() => setResumeOpen(false)} />
