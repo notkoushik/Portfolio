@@ -2374,6 +2374,7 @@ export default function App() {
         <PortfolioChatbot
           onSelectProject={(p) => setSelectedProject(p)}
           onOpenResume={() => setResumeOpen(true)}
+          onEnterDrive={() => setViewMode("drive")}
           isCanvasDesktop={viewMode === "canvas" && !isCompact}
         />
       )}

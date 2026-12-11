@@ -16,6 +16,7 @@ interface ChatMessage {
   project?: Project
   showResume?: boolean
   showEmail?: boolean
+  showDrive?: boolean
 }
 
 const QUICK_PROMPTS = [
@@ -29,6 +30,7 @@ function detectActions(text: string): {
   project?: Project
   showResume?: boolean
   showEmail?: boolean
+  showDrive?: boolean
 } {
   const q = text.toLowerCase()
   const project = RESUME_DATA.projects.find(
@@ -41,7 +43,8 @@ function detectActions(text: string): {
   )
   const showResume = q.includes("resume") || q.includes("cv") || q.includes("experience") || q.includes("techoptima")
   const showEmail = q.includes("email") || q.includes("hire") || q.includes("contact") || q.includes("available")
-  return { project, showResume, showEmail }
+  const showDrive = q.includes("drive mode") || q.includes("mustang") || q.includes("ferrari") || q.includes("3d car")
+  return { project, showResume, showEmail, showDrive }
 }
 
 function buildSmartLocalReply(query: string): Omit<ChatMessage, "id" | "role"> {
@@ -177,10 +180,12 @@ function buildSmartLocalReply(query: string): Omit<ChatMessage, "id" | "role"> {
 export function PortfolioChatbot({
   onSelectProject,
   onOpenResume,
+  onEnterDrive,
   isCanvasDesktop,
 }: {
   onSelectProject: (p: Project) => void
   onOpenResume: () => void
+  onEnterDrive?: () => void
   isCanvasDesktop?: boolean
 }) {
   const [open, setOpen] = useState(false)
@@ -361,7 +366,7 @@ export function PortfolioChatbot({
                 }}
               >
                 {m.text}
-                {(m.project || m.showResume || m.showEmail) && (
+                {(m.project || m.showResume || m.showEmail || (m.showDrive && onEnterDrive)) && (
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
                     {m.project && (
                       <button
@@ -379,6 +384,27 @@ export function PortfolioChatbot({
                         }}
                       >
                         Inspect {m.project.title} →
+                      </button>
+                    )}
+                    {m.showDrive && onEnterDrive && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOpen(false)
+                          onEnterDrive()
+                        }}
+                        style={{
+                          background: L,
+                          color: "#06120d",
+                          border: "none",
+                          borderRadius: "6px",
+                          padding: "5px 10px",
+                          fontSize: "11px",
+                          fontWeight: 700,
+                          cursor: "pointer",
+                        }}
+                      >
+                        Launch Drive Mode →
                       </button>
                     )}
                     {m.showResume && (
