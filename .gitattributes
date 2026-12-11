@@ -2,11 +2,10 @@
 # Generated for binary, large, and non-diffable file types
 
 # ---------------------------------------------------------------------------
-# Images & Graphics
-# ---------------------------------------------------------------------------
-*.png                filter=lfs diff=lfs merge=lfs -text
-*.jpg                filter=lfs diff=lfs merge=lfs -text
-*.jpeg               filter=lfs diff=lfs merge=lfs -text
+# Images & Graphics (stored directly in Git so Vercel serves them without LFS)
+# *.png                filter=lfs diff=lfs merge=lfs -text
+# *.jpg                filter=lfs diff=lfs merge=lfs -text
+# *.jpeg               filter=lfs diff=lfs merge=lfs -text
 *.gif                filter=lfs diff=lfs merge=lfs -text
 *.bmp                filter=lfs diff=lfs merge=lfs -text
 *.tiff               filter=lfs diff=lfs merge=lfs -text

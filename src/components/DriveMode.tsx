@@ -39,11 +39,11 @@ const CAR_PRESETS: CarPreset[] = [
   },
   {
     id: "rose",
-    name: "458 Italia Rose",
-    color: "#f472b6",
+    name: "458 Italia Black",
+    color: "#1f2937",
     glbPath: ferrariRoseGlbUrl,
     rotationY: Math.PI,
-    keywords: ["rose", "pink", "pearl", "women", "2010", "lady"],
+    keywords: ["black", "228", "dark", "race", "police", "ferrari"],
   },
   {
     id: "lime",
@@ -76,7 +76,7 @@ function buildProceduralCar(presetId: CarPresetId): THREE.Group {
 
   if (presetId === "ferrari" || presetId === "rose") {
     // Low-slung Ferrari 458 Italia-inspired wedge supercar
-    const paint = presetId === "ferrari" ? 0xdc2626 : 0xf472b6
+    const paint = presetId === "ferrari" ? 0xdc2626 : 0x18181b
     const bodyMat = new THREE.MeshStandardMaterial({ color: paint, roughness: 0.25, metalness: 0.35 })
 
     const lowerBody = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.44, 3.35), bodyMat)
@@ -495,18 +495,18 @@ export function DriveMode({
     renderer.shadowMap.type = THREE.PCFShadowMap
     renderer.outputColorSpace = THREE.SRGBColorSpace
     renderer.toneMapping = THREE.ACESFilmicToneMapping
-    renderer.toneMappingExposure = 1.15
+    renderer.toneMappingExposure = 1.0
     container.appendChild(renderer.domElement)
 
-    // Showroom Environment Reflections for metallic car paint, chrome & glass
+    // Showroom Environment Reflections (applied selectively so ground stays deep charcoal)
     const pmrem = new THREE.PMREMGenerator(renderer)
     const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
     scene.environment = envTex
 
-    // Lighting
-    scene.add(new THREE.AmbientLight(0xffffff, 0.65))
-    scene.add(new THREE.HemisphereLight(0xf4f4f6, 0x181920, 0.6))
-    const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.55)
+    // Clean, Moody Lighting with Crisp Shadows
+    scene.add(new THREE.AmbientLight(0xffffff, 0.34))
+    scene.add(new THREE.HemisphereLight(0xe4e4e7, 0x0b0c0f, 0.35))
+    const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.25)
     dirLight.position.set(16, 28, 14)
     dirLight.castShadow = true
     dirLight.shadow.mapSize.set(2048, 2048)
@@ -519,16 +519,20 @@ export function DriveMode({
     dirLight.shadow.camera.bottom = -sBound
     scene.add(dirLight)
 
-    // Ground & Subtle Grid (grid sits BELOW asphalt roads)
+    // Ground & Subtle Grid (low envMapIntensity keeps floor deep & crisp)
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(160, 160),
-      new THREE.MeshStandardMaterial({ color: 0x0d0e11, roughness: 0.96 }),
+      new THREE.MeshStandardMaterial({
+        color: 0x0b0c0f,
+        roughness: 0.98,
+        envMapIntensity: 0.12,
+      }),
     )
     ground.rotation.x = -Math.PI / 2
     ground.receiveShadow = true
     scene.add(ground)
 
-    const grid = new THREE.GridHelper(120, 48, 0x1e2028, 0x15171d)
+    const grid = new THREE.GridHelper(120, 48, 0x1b1d24, 0x13141a)
     grid.position.y = 0.004
     scene.add(grid)
 
@@ -598,9 +602,9 @@ export function DriveMode({
       cubes.push({ mesh, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, rz: 0, size })
     })
 
-    // Northern Pine Trees
-    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 })
-    const leafMat = new THREE.MeshStandardMaterial({ color: 0x2d5a3f, roughness: 0.85 })
+    // Northern Pine Trees (muted deep forest green, low env reflection)
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4a3525, roughness: 0.95, envMapIntensity: 0.2 })
+    const leafMat = new THREE.MeshStandardMaterial({ color: 0x1e402c, roughness: 0.9, envMapIntensity: 0.2 })
     for (let tx = -18; tx <= 18; tx += 4.5) {
       const tree = new THREE.Group()
       const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 1.2, 6), trunkMat)
@@ -621,10 +625,15 @@ export function DriveMode({
     const asphaltTex = makeAsphaltTexture()
     const roadMat = new THREE.MeshStandardMaterial({
       map: asphaltTex,
-      roughness: 0.86,
-      metalness: 0.05,
+      roughness: 0.92,
+      metalness: 0.02,
+      envMapIntensity: 0.15,
     })
-    const curbMat = new THREE.MeshStandardMaterial({ color: 0x2a2d38, roughness: 0.72 })
+    const curbMat = new THREE.MeshStandardMaterial({
+      color: 0x20222b,
+      roughness: 0.8,
+      envMapIntensity: 0.25,
+    })
     const stripeMat = new THREE.MeshBasicMaterial({ color: 0xe4e4e7, transparent: true, opacity: 0.45 })
 
     // North-South & East-West asphalt roads
