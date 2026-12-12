@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#0a0b0e" />
+  <rect x="2" y="2" width="60" height="60" rx="14" stroke="#c5f82a" stroke-width="2.5" stroke-opacity="0.88" />
+  <!-- Geometric K (Crisp White, y: 18..46) -->
+  <path d="M12 18H18.4V29.8L27.2 18H34.6L24.2 31.3L35.2 46H27.4L18.4 33.9V46H12V18Z" fill="#f4f4f6" />
+  <!-- Geometric B (Signature Neon Lime, y: 18..46) -->
+  <path d="M37 18H46.2C50.6 18 53.2 20.4 53.2 24.4C53.2 27.3 51.6 29.4 49.2 30.3C52.2 31.2 54 33.7 54 37.2C54 41.8 51 46 46.2 46H37V18ZM43.2 28.4H45.6C47.5 28.4 48.6 27.3 48.6 25.6C48.6 23.9 47.5 22.9 45.6 22.9H43.2V28.4ZM43.2 41H46C48.1 41 49.3 39.7 49.3 37.8C49.3 35.9 48.1 34.7 46 34.7H43.2V41Z" fill="#c5f82a" />
+</svg>
