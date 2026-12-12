@@ -40,135 +40,473 @@ const CAR_PRESETS: CarPreset[] = [
   },
 ]
 
-function buildProceduralCar(presetId: CarPresetId): THREE.Group {
-  const group = new THREE.Group()
-  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x101012, roughness: 0.85 })
-  const hubMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.4 })
-  const cabinMat = new THREE.MeshStandardMaterial({ color: 0x141519, roughness: 0.35 })
-  const headMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3 })
-  const tailMat = new THREE.MeshBasicMaterial({ color: 0xff3b1f })
+interface WheelRig {
+  steerGroup: THREE.Group
+  spinGroup: THREE.Group
+  isFront: boolean
+}
 
-  const addWheels = (wCoords: [number, number, number][], radius = 0.35) => {
-    wCoords.forEach(([wx, wy, wz]) => {
-      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 0.24, 14), wheelMat)
-      wheel.rotation.z = Math.PI / 2
-      wheel.position.set(wx, wy, wz)
-      wheel.castShadow = true
-      const hub = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.48, radius * 0.48, 0.26, 10), hubMat)
-      hub.rotation.z = Math.PI / 2
-      hub.position.set(wx, wy, wz)
-      group.add(wheel, hub)
+interface CarRig {
+  group: THREE.Group
+  bodyGroup: THREE.Group
+  wheels: WheelRig[]
+  wheelRadius: number
+}
+
+function makeContactShadowTexture(): THREE.CanvasTexture {
+  const c = document.createElement("canvas")
+  c.width = 128
+  c.height = 128
+  const ctx = c.getContext("2d")!
+  const grad = ctx.createRadialGradient(64, 64, 10, 64, 64, 62)
+  grad.addColorStop(0, "rgba(0,0,0,0.65)")
+  grad.addColorStop(0.6, "rgba(0,0,0,0.28)")
+  grad.addColorStop(1, "rgba(0,0,0,0)")
+  ctx.fillStyle = grad
+  ctx.fillRect(0, 0, 128, 128)
+  const tex = new THREE.CanvasTexture(c)
+  tex.colorSpace = THREE.SRGBColorSpace
+  return tex
+}
+
+function createDetailedWheel(
+  radius: number,
+  width: number,
+  isLeft: boolean,
+  caliperColor: number,
+  rimColor: number,
+): { root: THREE.Group; spinGroup: THREE.Group } {
+  const root = new THREE.Group()
+  const spinGroup = new THREE.Group()
+  const sideSign = isLeft ? -1 : 1
+
+  const tireMat = new THREE.MeshStandardMaterial({ color: 0x111216, roughness: 0.88, metalness: 0.05 })
+  const rimMat = new THREE.MeshStandardMaterial({ color: rimColor, roughness: 0.25, metalness: 0.82 })
+  const darkRimMat = new THREE.MeshStandardMaterial({ color: 0x1e2028, roughness: 0.45, metalness: 0.65 })
+  const rotorMat = new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.35, metalness: 0.8 })
+  const caliperMat = new THREE.MeshStandardMaterial({ color: caliperColor, roughness: 0.35, metalness: 0.3 })
+
+  // Main tire tread cylinder
+  const tire = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, width, 24), tireMat)
+  tire.rotation.z = Math.PI / 2
+  tire.castShadow = true
+  spinGroup.add(tire)
+
+  // Rounded tire sidewall ring on outer face
+  const sidewall = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.78, radius * 0.19, 10, 24), tireMat)
+  sidewall.rotation.y = Math.PI / 2
+  sidewall.position.x = sideSign * (width * 0.34)
+  spinGroup.add(sidewall)
+
+  // Outer alloy barrel & inner dark barrel
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.64, radius * 0.64, width + 0.015, 20), darkRimMat)
+  barrel.rotation.z = Math.PI / 2
+  spinGroup.add(barrel)
+
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.62, 0.022, 8, 24), rimMat)
+  lip.rotation.y = Math.PI / 2
+  lip.position.x = sideSign * (width * 0.505)
+  spinGroup.add(lip)
+
+  // Brake rotor disc (spins with wheel)
+  const rotor = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.48, radius * 0.48, width * 0.4, 18), rotorMat)
+  rotor.rotation.z = Math.PI / 2
+  spinGroup.add(rotor)
+
+  // 5-spoke metallic alloy rim (clearly shows wheel rotation!)
+  const spokeCount = 5
+  const spokeLen = radius * 0.58
+  for (let i = 0; i < spokeCount; i++) {
+    const angle = (i / spokeCount) * Math.PI * 2
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.032, spokeLen, 0.048), rimMat)
+    spoke.position.set(
+      sideSign * (width * 0.48),
+      Math.cos(angle) * (spokeLen * 0.48),
+      Math.sin(angle) * (spokeLen * 0.48),
+    )
+    spoke.rotation.x = angle
+    spinGroup.add(spoke)
+  }
+
+  // Center cap
+  const centerCap = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.16, radius * 0.16, 0.04, 12), rimMat)
+  centerCap.rotation.z = Math.PI / 2
+  centerCap.position.x = sideSign * (width * 0.5)
+  spinGroup.add(centerCap)
+
+  // Fixed brake caliper on steering knuckle (does NOT spin with wheel)
+  const caliper = new THREE.Mesh(new THREE.BoxGeometry(0.07, radius * 0.34, radius * 0.24), caliperMat)
+  caliper.position.set(sideSign * (width * 0.18), radius * 0.26, -radius * 0.24)
+  root.add(caliper)
+
+  root.add(spinGroup)
+  return { root, spinGroup }
+}
+
+function buildExtrudedShell(
+  points: [number, number][],
+  width: number,
+  material: THREE.Material,
+  bevelSize = 0.05,
+): THREE.Mesh {
+  const shape = new THREE.Shape()
+  shape.moveTo(points[0][0], points[0][1])
+  for (let i = 1; i < points.length; i++) {
+    shape.lineTo(points[i][0], points[i][1])
+  }
+  shape.closePath()
+
+  const geom = new THREE.ExtrudeGeometry(shape, {
+    depth: width,
+    bevelEnabled: true,
+    bevelThickness: bevelSize,
+    bevelSize,
+    bevelSegments: 3,
+  })
+  // Shape was drawn in (Z, Y) -> rotate so shape X maps to -Z or +Z, depth maps to X
+  geom.rotateY(-Math.PI / 2)
+  geom.translate(width / 2, 0, 0)
+  const mesh = new THREE.Mesh(geom, material)
+  mesh.castShadow = true
+  mesh.receiveShadow = true
+  return mesh
+}
+
+function buildProceduralCar(presetId: CarPresetId): CarRig {
+  const group = new THREE.Group()
+  const bodyGroup = new THREE.Group()
+  group.add(bodyGroup)
+
+  const wheels: WheelRig[] = []
+  const wheelRadius = presetId === "ferrari" || presetId === "black" ? 0.34 : 0.36
+  const wheelWidth = 0.26
+
+  // Contact shadow under car
+  const shadowPlane = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.55, 4.35),
+    new THREE.MeshBasicMaterial({
+      map: makeContactShadowTexture(),
+      transparent: true,
+      depthWrite: false,
+    }),
+  )
+  shadowPlane.rotation.x = -Math.PI / 2
+  shadowPlane.position.y = 0.018
+  group.add(shadowPlane)
+
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: 0x0f1622,
+    roughness: 0.28,
+    metalness: 0.22,
+  })
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0x14161b, roughness: 0.55, metalness: 0.25 })
+  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe5e7eb, roughness: 0.18, metalness: 0.9 })
+  const headMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    emissive: 0xfef08a,
+    emissiveIntensity: 1.4,
+    roughness: 0.2,
+  })
+  const tailMat = new THREE.MeshStandardMaterial({
+    color: 0xff2a1f,
+    emissive: 0xef4444,
+    emissiveIntensity: 1.2,
+    roughness: 0.2,
+  })
+
+  // Dark undercarriage tray so no gaps show from any angle
+  const underTray = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.1, 3.38), trimMat)
+  underTray.position.set(0, 0.24, 0)
+  bodyGroup.add(underTray)
+
+  const addWheelWells = (coords: [number, number, number][]) => {
+    coords.forEach(([wx, wy, wz]) => {
+      const well = new THREE.Mesh(
+        new THREE.CylinderGeometry(wheelRadius + 0.03, wheelRadius + 0.03, 0.26, 16, 1, false, 0, Math.PI),
+        trimMat,
+      )
+      well.rotation.z = Math.PI / 2
+      well.rotation.x = Math.PI / 2
+      well.position.set(wx * 0.78, wy - 0.04, wz)
+      bodyGroup.add(well)
+    })
+  }
+
+  const mountWheels = (
+    wheelCoords: { pos: [number, number, number]; isFront: boolean; isLeft: boolean }[],
+    caliperColor: number,
+    rimColor: number,
+  ) => {
+    addWheelWells(wheelCoords.map((w) => w.pos))
+    wheelCoords.forEach(({ pos: [wx, wy, wz], isFront, isLeft }) => {
+      const steerGroup = new THREE.Group()
+      steerGroup.position.set(wx, wy, wz)
+      const { root, spinGroup } = createDetailedWheel(wheelRadius, wheelWidth, isLeft, caliperColor, rimColor)
+      steerGroup.add(root)
+      group.add(steerGroup)
+      wheels.push({ steerGroup, spinGroup, isFront })
     })
   }
 
   if (presetId === "ferrari" || presetId === "black") {
-    // Low-slung wedge supercar (Ferrari Red or Stealth Black)
-    const paint = presetId === "ferrari" ? 0xdc2626 : 0x1e2028
-    const bodyMat = new THREE.MeshStandardMaterial({ color: paint, roughness: 0.42, metalness: 0.15 })
-
-    const lowerBody = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.46, 3.35), bodyMat)
-    lowerBody.position.set(0, 0.44, 0)
-    lowerBody.castShadow = true
-    group.add(lowerBody)
-
-    const hood = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.2, 1.15), bodyMat)
-    hood.position.set(0, 0.62, -1.02)
-    hood.rotation.x = 0.14
-    hood.castShadow = true
-    group.add(hood)
-
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.42, 1.45), cabinMat)
-    cabin.position.set(0, 0.84, 0.05)
-    cabin.castShadow = true
-    group.add(cabin)
-
-    const spoiler = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.08, 0.28), cabinMat)
-    spoiler.position.set(0, 0.8, 1.5)
-    spoiler.castShadow = true
-    group.add(spoiler)
-
-    ;[-0.64, 0.64].forEach((lx) => {
-      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.12, 0.1), headMat)
-      hl.position.set(lx, 0.5, -1.68)
-      const tl = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.08, 12), tailMat)
-      tl.rotation.x = Math.PI / 2
-      tl.position.set(lx, 0.52, 1.68)
-      group.add(hl, tl)
+    const isFerrari = presetId === "ferrari"
+    const paintColor = isFerrari ? 0xdc2626 : 0x181a20
+    const bodyMat = new THREE.MeshStandardMaterial({
+      color: paintColor,
+      roughness: isFerrari ? 0.22 : 0.28,
+      metalness: isFerrari ? 0.45 : 0.55,
+    })
+    const accentMat = new THREE.MeshStandardMaterial({
+      color: isFerrari ? 0x111216 : 0xc5f82a,
+      roughness: 0.4,
+      metalness: 0.3,
     })
 
-    addWheels(
+    // Sculpted wedge supercar silhouette (Z = -1.78 nose to +1.78 tail)
+    const lowerShell = buildExtrudedShell(
       [
-        [-0.95, 0.34, -1.02],
-        [0.95, 0.34, -1.02],
-        [-0.95, 0.34, 1.02],
-        [0.95, 0.34, 1.02],
+        [-1.78, 0.24],
+        [-1.76, 0.45],
+        [-1.25, 0.64],
+        [-0.45, 0.72],
+        [0.85, 0.74],
+        [1.72, 0.7],
+        [1.78, 0.42],
+        [1.74, 0.24],
       ],
-      0.34,
+      1.78,
+      bodyMat,
+      0.06,
     )
-    return group
+    bodyGroup.add(lowerShell)
+
+    // Teardrop glass cabin canopy
+    const canopy = buildExtrudedShell(
+      [
+        [-0.86, 0.68],
+        [-0.22, 1.06],
+        [0.48, 1.05],
+        [1.18, 0.72],
+      ],
+      1.32,
+      glassMat,
+      0.04,
+    )
+    bodyGroup.add(canopy)
+
+    // Roof panel cap
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.05, 0.72), bodyMat)
+    roof.position.set(0, 1.08, 0.14)
+    roof.castShadow = true
+    bodyGroup.add(roof)
+
+    // Carbon front splitter & side skirts
+    const splitter = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.05, 0.32), trimMat)
+    splitter.position.set(0, 0.21, -1.72)
+    bodyGroup.add(splitter)
+    ;[-0.92, 0.92].forEach((sx) => {
+      const skirt = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 2.05), trimMat)
+      skirt.position.set(sx, 0.23, 0)
+      bodyGroup.add(skirt)
+
+      // Side air intake scoop
+      const intake = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 0.52), trimMat)
+      intake.position.set(sx * 0.99, 0.54, 0.45)
+      bodyGroup.add(intake)
+
+      // Aerodynamic side mirrors
+      const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.08, 0.12), bodyMat)
+      mirror.position.set(sx * 0.88, 0.82, -0.45)
+      bodyGroup.add(mirror)
+    })
+
+    // Rear diffuser + quad exhaust tips + subtle aero wing
+    const diffuser = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.14, 0.2), trimMat)
+    diffuser.position.set(0, 0.26, 1.76)
+    bodyGroup.add(diffuser)
+    ;[-0.52, -0.36, 0.36, 0.52].forEach((ex) => {
+      const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.12, 10), chromeMat)
+      tip.rotation.x = Math.PI / 2
+      tip.position.set(ex, 0.27, 1.84)
+      bodyGroup.add(tip)
+    })
+
+    const rearWing = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.05, 0.26), accentMat)
+    rearWing.position.set(0, 0.88, 1.62)
+    rearWing.castShadow = true
+    bodyGroup.add(rearWing)
+    ;[-0.55, 0.55].forEach((px) => {
+      const strut = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, 0.14), trimMat)
+      strut.position.set(px, 0.78, 1.62)
+      bodyGroup.add(strut)
+
+      // Swept LED headlights
+      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.08, 0.14), headMat)
+      hl.position.set(px * 1.12, 0.5, -1.72)
+      hl.rotation.y = px < 0 ? 0.22 : -0.22
+      bodyGroup.add(hl)
+
+      // Twin round Ferrari-style taillights
+      const tlOuter = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.08, 14), tailMat)
+      tlOuter.rotation.x = Math.PI / 2
+      tlOuter.position.set(px * 1.18, 0.58, 1.8)
+      bodyGroup.add(tlOuter)
+    })
+
+    mountWheels(
+      [
+        { pos: [-0.95, wheelRadius, -1.08], isFront: true, isLeft: true },
+        { pos: [0.95, wheelRadius, -1.08], isFront: true, isLeft: false },
+        { pos: [-0.96, wheelRadius, 1.06], isFront: false, isLeft: true },
+        { pos: [0.96, wheelRadius, 1.06], isFront: false, isLeft: false },
+      ],
+      isFerrari ? 0xfacc15 : 0xc5f82a,
+      isFerrari ? 0xd1d5db : 0x9ca3af,
+    )
+    return { group, bodyGroup, wheels, wheelRadius }
   }
 
   if (presetId === "mustang") {
-    // Stylized 1965 Mustang fastback with twin white racing stripes
-    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.45, metalness: 0.15 })
-    const stripePaint = new THREE.MeshStandardMaterial({ color: 0xf4f4f6, roughness: 0.5 })
+    // 1965 Mustang Fastback: sculpted hood, raked windshield, fastback roofline, twin racing stripes
+    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.25, metalness: 0.45 })
+    const stripeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35, metalness: 0.1 })
 
-    const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.58, 3.3), bodyMat)
-    chassis.position.set(0, 0.5, 0)
-    chassis.castShadow = true
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.46, 1.55), cabinMat)
-    cabin.position.set(0, 0.98, 0.1)
-    cabin.castShadow = true
-    group.add(chassis, cabin)
+    const chassis = buildExtrudedShell(
+      [
+        [-1.78, 0.28],
+        [-1.78, 0.64],
+        [-0.68, 0.72],
+        [0.95, 0.74],
+        [1.76, 0.66],
+        [1.76, 0.28],
+      ],
+      1.76,
+      bodyMat,
+      0.05,
+    )
+    bodyGroup.add(chassis)
 
-    // Twin racing stripes along hood & trunk
-    ;[-0.22, 0.22].forEach((sx) => {
-      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.02, 3.22), stripePaint)
-      stripe.position.set(sx, 0.8, 0)
-      group.add(stripe)
+    // Fastback greenhouse
+    const fastback = buildExtrudedShell(
+      [
+        [-0.64, 0.72],
+        [-0.25, 1.14],
+        [0.45, 1.13],
+        [1.38, 0.74],
+      ],
+      1.36,
+      glassMat,
+      0.03,
+    )
+    bodyGroup.add(fastback)
+
+    // Painted roof & fastback C-pillars
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.06, 0.76), bodyMat)
+    roof.position.set(0, 1.14, 0.1)
+    roof.castShadow = true
+    bodyGroup.add(roof)
+
+    // Twin Shelby white racing stripes (hood + roof + trunk)
+    ;[-0.21, 0.21].forEach((sx) => {
+      const hoodStripe = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.025, 1.16), stripeMat)
+      hoodStripe.position.set(sx, 0.76, -1.22)
+      const roofStripe = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.025, 0.78), stripeMat)
+      roofStripe.position.set(sx, 1.175, 0.1)
+      const trunkStripe = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.025, 0.46), stripeMat)
+      trunkStripe.position.set(sx, 0.76, 1.54)
+      bodyGroup.add(hoodStripe, roofStripe, trunkStripe)
     })
 
-    ;[-0.6, 0.6].forEach((lx) => {
-      const hl = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.08, 12), headMat)
+    // Front recessed grille + chrome bumpers
+    const grille = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.22, 0.08), trimMat)
+    grille.position.set(0, 0.5, -1.8)
+    const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.1, 0.12), chromeMat)
+    frontBumper.position.set(0, 0.3, -1.82)
+    const rearBumper = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.1, 0.12), chromeMat)
+    rearBumper.position.set(0, 0.3, 1.8)
+    bodyGroup.add(grille, frontBumper, rearBumper)
+
+    // Classic round headlights & triple-bar Mustang taillights
+    ;[-0.68, 0.68].forEach((lx) => {
+      const hl = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.08, 16), headMat)
       hl.rotation.x = Math.PI / 2
-      hl.position.set(lx, 0.54, -1.66)
-      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.08), tailMat)
-      tl.position.set(lx, 0.54, 1.66)
-      group.add(hl, tl)
+      hl.position.set(lx, 0.54, -1.81)
+      bodyGroup.add(hl)
+
+      ;[-0.12, 0, 0.12].forEach((barOffset) => {
+        const tl = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.16, 0.06), tailMat)
+        tl.position.set(lx + barOffset, 0.54, 1.8)
+        bodyGroup.add(tl)
+      })
     })
 
-    addWheels([
-      [-0.94, 0.35, -1.0],
-      [0.94, 0.35, -1.0],
-      [-0.94, 0.35, 1.0],
-      [0.94, 0.35, 1.0],
-    ])
-    return group
+    mountWheels(
+      [
+        { pos: [-0.94, wheelRadius, -1.08], isFront: true, isLeft: true },
+        { pos: [0.94, wheelRadius, -1.08], isFront: true, isLeft: false },
+        { pos: [-0.94, wheelRadius, 1.06], isFront: false, isLeft: true },
+        { pos: [0.94, wheelRadius, 1.06], isFront: false, isLeft: false },
+      ],
+      0xef4444,
+      0xe5e7eb,
+    )
+    return { group, bodyGroup, wheels, wheelRadius }
   }
 
-  // Default: KB Neon Lime Boxy Coupe
-  const bodyMat = new THREE.MeshStandardMaterial({ color: 0xc5f82a, roughness: 0.38 })
-  const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.65, 3.1), bodyMat)
-  chassis.position.y = 0.55
-  chassis.castShadow = true
-  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.55, 1.65), cabinMat)
-  cabin.position.set(0, 1.12, -0.1)
-  cabin.castShadow = true
-  group.add(chassis, cabin)
-  ;[-0.55, 0.55].forEach((lx) => {
-    const hl = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.16, 0.08), headMat)
-    hl.position.set(lx, 0.58, -1.56)
-    const tl = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.16, 0.08), tailMat)
-    tl.position.set(lx, 0.58, 1.56)
-    group.add(hl, tl)
+  // KB Neon Lime Sport Coupe
+  const limeMat = new THREE.MeshStandardMaterial({ color: 0xc5f82a, roughness: 0.25, metalness: 0.35 })
+  const chassis = buildExtrudedShell(
+    [
+      [-1.72, 0.26],
+      [-1.7, 0.58],
+      [-0.65, 0.72],
+      [0.9, 0.74],
+      [1.7, 0.68],
+      [1.72, 0.26],
+    ],
+    1.74,
+    limeMat,
+    0.05,
+  )
+  bodyGroup.add(chassis)
+
+  const cabin = buildExtrudedShell(
+    [
+      [-0.66, 0.72],
+      [-0.2, 1.15],
+      [0.52, 1.14],
+      [1.18, 0.74],
+    ],
+    1.34,
+    glassMat,
+    0.035,
+  )
+  bodyGroup.add(cabin)
+
+  const blackRoof = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.05, 0.76), trimMat)
+  blackRoof.position.set(0, 1.15, 0.15)
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.05, 0.22), trimMat)
+  wing.position.set(0, 0.86, 1.56)
+  bodyGroup.add(blackRoof, wing)
+  ;[-0.6, 0.6].forEach((lx) => {
+    const hl = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.1, 0.1), headMat)
+    hl.position.set(lx, 0.5, -1.74)
+    const tl = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.1, 0.08), tailMat)
+    tl.position.set(lx, 0.56, 1.74)
+    bodyGroup.add(hl, tl)
   })
-  addWheels([
-    [-0.92, 0.35, -0.95],
-    [0.92, 0.35, -0.95],
-    [-0.92, 0.35, 0.95],
-    [0.92, 0.35, 0.95],
-  ])
-  return group
+
+  mountWheels(
+    [
+      { pos: [-0.94, wheelRadius, -1.04], isFront: true, isLeft: true },
+      { pos: [0.94, wheelRadius, -1.04], isFront: true, isLeft: false },
+      { pos: [-0.94, wheelRadius, 1.04], isFront: false, isLeft: true },
+      { pos: [0.94, wheelRadius, 1.04], isFront: false, isLeft: false },
+    ],
+    0xc5f82a,
+    0x374151,
+  )
+  return { group, bodyGroup, wheels, wheelRadius }
 }
 
 const L = "#c5f82a"
@@ -497,12 +835,14 @@ export function DriveMode({
     renderer.shadowMap.enabled = true
     renderer.shadowMap.type = THREE.PCFShadowMap
     renderer.outputColorSpace = THREE.SRGBColorSpace
+    renderer.toneMapping = THREE.ACESFilmicToneMapping
+    renderer.toneMappingExposure = 1.08
     container.appendChild(renderer.domElement)
 
-    // Clean, Crisp Diorama Lighting (velvety dark floor + sharp directional shadow)
-    scene.add(new THREE.AmbientLight(0xffffff, 0.42))
-    scene.add(new THREE.HemisphereLight(0xf4f4f6, 0x0b0c0f, 0.45))
-    const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.4)
+    // Clean, Crisp Diorama Lighting (velvety dark floor + sharp directional shadow + subtle rim)
+    scene.add(new THREE.AmbientLight(0xffffff, 0.45))
+    scene.add(new THREE.HemisphereLight(0xf4f4f6, 0x0b0c0f, 0.5))
+    const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.45)
     dirLight.position.set(16, 28, 14)
     dirLight.castShadow = true
     dirLight.shadow.mapSize.set(2048, 2048)
@@ -514,6 +854,10 @@ export function DriveMode({
     dirLight.shadow.camera.top = sBound
     dirLight.shadow.camera.bottom = -sBound
     scene.add(dirLight)
+
+    const rimLight = new THREE.DirectionalLight(0xc7d2fe, 0.55)
+    rimLight.position.set(-16, 14, -18)
+    scene.add(rimLight)
 
     // Unified Clean Matte Dark Grid Floor
     const ground = new THREE.Mesh(
@@ -703,11 +1047,14 @@ export function DriveMode({
       }
     })
 
-    // Unified Low-Poly Car Container (instant swap, cohesive satin finish)
+    // Unified Sculpted Car Container (instant swap, articulated rotating 5-spoke wheels)
     const car = new THREE.Group()
+    let activeCarRig: CarRig | null = null
     const applyCarPreset = (id: CarPresetId) => {
       while (car.children.length > 0) car.remove(car.children[0])
-      car.add(buildProceduralCar(id))
+      const rig = buildProceduralCar(id)
+      activeCarRig = rig
+      car.add(rig.group)
     }
 
     swapCarRef.current = applyCarPreset
@@ -719,6 +1066,7 @@ export function DriveMode({
     let carZ = 0
     let carAngle = 0
     let carSpeed = 0
+    let wheelSteer = 0
 
     const resetCar = () => {
       carX = 0
@@ -789,6 +1137,23 @@ export function DriveMode({
 
       car.position.set(carX, 0, carZ)
       car.rotation.y = carAngle
+
+      // Articulated wheel rotation, front steering angle, and subtle suspension pitch/roll
+      const targetSteer = left ? 0.42 : right ? -0.42 : 0
+      wheelSteer += (targetSteer - wheelSteer) * Math.min(1, dt * 12)
+      if (activeCarRig) {
+        const spinDelta = (carSpeed * dt) / activeCarRig.wheelRadius
+        for (const w of activeCarRig.wheels) {
+          w.spinGroup.rotation.x -= spinDelta
+          if (w.isFront) {
+            w.steerGroup.rotation.y = wheelSteer
+          }
+        }
+        const targetPitch = forward ? 0.025 : backward ? -0.025 : 0
+        const targetRoll = (Math.abs(carSpeed) / maxSpeed) * (left ? -0.035 : right ? 0.035 : 0)
+        activeCarRig.bodyGroup.rotation.x += (targetPitch - activeCarRig.bodyGroup.rotation.x) * Math.min(1, dt * 8)
+        activeCarRig.bodyGroup.rotation.z += (targetRoll - activeCarRig.bodyGroup.rotation.z) * Math.min(1, dt * 8)
+      }
 
       // Update knockable physics cubes
       cubes.forEach((c) => {
