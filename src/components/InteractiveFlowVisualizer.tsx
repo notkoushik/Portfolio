@@ -913,7 +913,7 @@ export function InteractiveFlowVisualizer({
             {/* ── STAGE 02: DAG TRAVERSAL / RBAC / ANATOMY DAG (Keka Orbital Refresh Topology) ── */}
             <div
               onClick={() => setInspectedStageIndex(1)}
-              className={`flex-1 p-4 rounded-sm border-2 cursor-pointer transition-all duration-300 relative flex flex-col justify-between ${
+              className={`flex-1 min-w-[235px] p-4 rounded-sm border-2 cursor-pointer transition-all duration-300 relative flex flex-col justify-between ${
                 activeStageIndex === 1 && simulationState === "running"
                   ? "bg-[#0b140b] border-[#c5f82a] shadow-[0_0_32px_rgba(197,248,42,0.35)]"
                   : inspectedStageIndex === 1
@@ -938,53 +938,52 @@ export function InteractiveFlowVisualizer({
                 </div>
 
                 {/* Circular Diamond Concept Graph with Keka Orbital Motion */}
-                <div className="relative h-[126px] flex items-center justify-center my-2">
-                  
+                <div className="relative h-[156px] flex items-center justify-center my-2">
                   {/* Top Node */}
-                  <div className="absolute top-0 flex flex-col items-center z-10">
-                    <div className="w-8 h-8 rounded-full border border-[#284028] bg-[#0c120c] flex items-center justify-center text-[#c5f82a] hover:border-[#c5f82a] transition-colors">
-                      {renderNodeIcon(micro.stage2.top.icon, 15)}
+                  <div className="absolute top-0 left-1/2 -translate-x-1/2 flex flex-col items-center z-10">
+                    <div className="w-7 h-7 rounded-full border border-[#284028] bg-[#0c120c] flex items-center justify-center text-[#c5f82a] hover:border-[#c5f82a] transition-colors">
+                      {renderNodeIcon(micro.stage2.top.icon, 14)}
                     </div>
-                    <span className="text-[9px] font-mono text-[#a0cfa0] mt-0.5">
+                    <span className="text-[8.5px] font-mono text-[#a0cfa0] mt-0.5 whitespace-nowrap">
                       {micro.stage2.top.label}
                     </span>
                   </div>
 
                   {/* Left Node */}
-                  <div className="absolute left-4 top-8 flex flex-col items-center z-10">
-                    <div className="w-8 h-8 rounded-full border border-[#284028] bg-[#0c120c] flex items-center justify-center text-[#c5f82a] hover:border-[#c5f82a] transition-colors">
-                      {renderNodeIcon(micro.stage2.left.icon, 15)}
+                  <div className="absolute left-1 top-[52px] flex flex-col items-center z-10 w-[82px]">
+                    <div className="w-7 h-7 rounded-full border border-[#284028] bg-[#0c120c] flex items-center justify-center text-[#c5f82a] hover:border-[#c5f82a] transition-colors">
+                      {renderNodeIcon(micro.stage2.left.icon, 14)}
                     </div>
-                    <span className="text-[9px] font-mono text-[#a0cfa0] mt-0.5">
+                    <span className="text-[8.5px] font-mono text-[#a0cfa0] mt-0.5 text-center leading-tight">
                       {micro.stage2.left.label}
                     </span>
                   </div>
 
                   {/* Right Node */}
-                  <div className="absolute right-4 top-8 flex flex-col items-center z-10">
-                    <div className="w-8 h-8 rounded-full border border-[#284028] bg-[#0c120c] flex items-center justify-center text-[#c5f82a] hover:border-[#c5f82a] transition-colors">
-                      {renderNodeIcon(micro.stage2.right.icon, 15)}
+                  <div className="absolute right-1 top-[52px] flex flex-col items-center z-10 w-[82px]">
+                    <div className="w-7 h-7 rounded-full border border-[#284028] bg-[#0c120c] flex items-center justify-center text-[#c5f82a] hover:border-[#c5f82a] transition-colors">
+                      {renderNodeIcon(micro.stage2.right.icon, 14)}
                     </div>
-                    <span className="text-[9px] font-mono text-[#a0cfa0] mt-0.5">
+                    <span className="text-[8.5px] font-mono text-[#a0cfa0] mt-0.5 text-center leading-tight">
                       {micro.stage2.right.label}
                     </span>
                   </div>
 
                   {/* Bottom Center Node (Active Core Engine) */}
-                  <div className="absolute bottom-0 flex flex-col items-center z-10">
+                  <div className="absolute bottom-0 left-1/2 -translate-x-1/2 flex flex-col items-center z-10">
                     <div
-                      className={`w-9 h-9 rounded-full border-2 flex items-center justify-center transition-all ${
+                      className={`w-8 h-8 rounded-full border-2 flex items-center justify-center transition-all ${
                         activeStageIndex === 1 && simulationState === "running"
                           ? "border-[#c5f82a] bg-[#142214] text-[#c5f82a] shadow-[0_0_18px_rgba(197,248,42,0.6)] animate-keka-breathe"
                           : "border-[#c5f82a]/80 bg-[#101810] text-[#c5f82a]"
                       }`}
                     >
-                      {renderNodeIcon(micro.stage2.center.icon, 18)}
+                      {renderNodeIcon(micro.stage2.center.icon, 16)}
                       {activeStageIndex === 1 && simulationState === "running" && (
                         <div className="absolute -inset-2 rounded-full border border-[#c5f82a] animate-beacon-ring pointer-events-none" />
                       )}
                     </div>
-                    <span className="text-[9.5px] font-mono text-white font-bold mt-0.5">
+                    <span className="text-[9px] font-mono text-white font-bold mt-0.5 whitespace-nowrap">
                       {micro.stage2.center.label}
                     </span>
                   </div>
