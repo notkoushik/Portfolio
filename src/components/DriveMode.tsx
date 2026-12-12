@@ -604,10 +604,15 @@ function makeCubeFaceTexture(label: string) {
   ctx.lineWidth = 10
   ctx.strokeRect(12, 12, 488, 488)
   ctx.fillStyle = L
-  ctx.font = '700 84px "Fira Code", monospace'
+  let fontSize = label.length <= 1 ? 300 : label.length <= 2 ? 235 : 190
+  ctx.font = `800 ${fontSize}px "Fira Code", monospace`
+  while (fontSize > 64 && ctx.measureText(label).width > 420) {
+    fontSize -= 6
+    ctx.font = `800 ${fontSize}px "Fira Code", monospace`
+  }
   ctx.textAlign = "center"
   ctx.textBaseline = "middle"
-  ctx.fillText(label, 256, 256)
+  ctx.fillText(label, 256, 260)
   const tex = new THREE.CanvasTexture(canvas)
   tex.anisotropy = 8
   tex.colorSpace = THREE.SRGBColorSpace
