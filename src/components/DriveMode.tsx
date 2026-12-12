@@ -1,49 +1,36 @@
 import React, { useEffect, useRef, useState, useCallback } from "react"
 import * as THREE from "three"
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js"
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js"
 import { RESUME_DATA, Project } from "../data/resumeData"
 import oneHrmsPreview from "../assets/onehrms-preview.jpg"
-import mustangGlbUrl from "../assets/ford_mustang_1965.glb?url"
-import ferrariGlbUrl from "../assets/ferrari-458.glb?url"
-import ferrariRoseGlbUrl from "../assets/ferrari-458-rose.glb?url"
 import { ArrowUpRight } from "./Icons"
 
-type CarPresetId = "mustang" | "ferrari" | "rose" | "lime"
+type CarPresetId = "mustang" | "ferrari" | "black" | "lime"
 
 interface CarPreset {
   id: CarPresetId
   name: string
   color: string
-  glbPath?: string
-  rotationY?: number
   keywords: string[]
 }
 
 const CAR_PRESETS: CarPreset[] = [
   {
     id: "mustang",
-    name: "Mustang 1965",
+    name: "Mustang Blue",
     color: "#3b82f6",
-    glbPath: mustangGlbUrl,
-    rotationY: Math.PI,
-    keywords: ["mustang", "ford", "1965", "default", "classic", "muscle"],
+    keywords: ["mustang", "ford", "blue", "1965", "default", "classic"],
   },
   {
     id: "ferrari",
-    name: "Ferrari 458 Red",
+    name: "Ferrari Red",
     color: "#dc2626",
-    glbPath: ferrariGlbUrl,
-    rotationY: Math.PI,
     keywords: ["ferrari", "458", "red", "men", "italia", "supercar"],
   },
   {
-    id: "rose",
-    name: "458 Italia Black",
+    id: "black",
+    name: "Stealth Black",
     color: "#1f2937",
-    glbPath: ferrariRoseGlbUrl,
-    rotationY: Math.PI,
-    keywords: ["black", "228", "dark", "race", "police", "ferrari"],
+    keywords: ["black", "stealth", "dark", "night", "228"],
   },
   {
     id: "lime",
@@ -74,36 +61,32 @@ function buildProceduralCar(presetId: CarPresetId): THREE.Group {
     })
   }
 
-  if (presetId === "ferrari" || presetId === "rose") {
-    // Low-slung Ferrari 458 Italia-inspired wedge supercar
-    const paint = presetId === "ferrari" ? 0xdc2626 : 0x18181b
-    const bodyMat = new THREE.MeshStandardMaterial({ color: paint, roughness: 0.25, metalness: 0.35 })
+  if (presetId === "ferrari" || presetId === "black") {
+    // Low-slung wedge supercar (Ferrari Red or Stealth Black)
+    const paint = presetId === "ferrari" ? 0xdc2626 : 0x1e2028
+    const bodyMat = new THREE.MeshStandardMaterial({ color: paint, roughness: 0.42, metalness: 0.15 })
 
-    const lowerBody = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.44, 3.35), bodyMat)
+    const lowerBody = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.46, 3.35), bodyMat)
     lowerBody.position.set(0, 0.44, 0)
     lowerBody.castShadow = true
     group.add(lowerBody)
 
-    // Sloped front hood
     const hood = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.2, 1.15), bodyMat)
     hood.position.set(0, 0.62, -1.02)
     hood.rotation.x = 0.14
     hood.castShadow = true
     group.add(hood)
 
-    // Aerodynamic teardrop cabin
     const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.42, 1.45), cabinMat)
     cabin.position.set(0, 0.84, 0.05)
     cabin.castShadow = true
     group.add(cabin)
 
-    // Rear spoiler wing
     const spoiler = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.08, 0.28), cabinMat)
     spoiler.position.set(0, 0.8, 1.5)
     spoiler.castShadow = true
     group.add(spoiler)
 
-    // Headlights & twin-round Ferrari taillights
     ;[-0.64, 0.64].forEach((lx) => {
       const hl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.12, 0.1), headMat)
       hl.position.set(lx, 0.5, -1.68)
@@ -126,15 +109,34 @@ function buildProceduralCar(presetId: CarPresetId): THREE.Group {
   }
 
   if (presetId === "mustang") {
-    // Classic 1965 Mustang fastback procedural fallback while GLB streams
-    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.3, metalness: 0.4 })
+    // Stylized 1965 Mustang fastback with twin white racing stripes
+    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.45, metalness: 0.15 })
+    const stripePaint = new THREE.MeshStandardMaterial({ color: 0xf4f4f6, roughness: 0.5 })
+
     const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.58, 3.3), bodyMat)
     chassis.position.set(0, 0.5, 0)
     chassis.castShadow = true
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.48, 1.55), cabinMat)
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.46, 1.55), cabinMat)
     cabin.position.set(0, 0.98, 0.1)
     cabin.castShadow = true
     group.add(chassis, cabin)
+
+    // Twin racing stripes along hood & trunk
+    ;[-0.22, 0.22].forEach((sx) => {
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.02, 3.22), stripePaint)
+      stripe.position.set(sx, 0.8, 0)
+      group.add(stripe)
+    })
+
+    ;[-0.6, 0.6].forEach((lx) => {
+      const hl = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.08, 12), headMat)
+      hl.rotation.x = Math.PI / 2
+      hl.position.set(lx, 0.54, -1.66)
+      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.08), tailMat)
+      tl.position.set(lx, 0.54, 1.66)
+      group.add(hl, tl)
+    })
+
     addWheels([
       [-0.94, 0.35, -1.0],
       [0.94, 0.35, -1.0],
@@ -255,20 +257,21 @@ function makeTextPlane(
 
 function makeCubeFaceTexture(label: string) {
   const canvas = document.createElement("canvas")
-  canvas.width = 256
-  canvas.height = 256
+  canvas.width = 512
+  canvas.height = 512
   const ctx = canvas.getContext("2d")!
-  ctx.fillStyle = "#18191d"
-  ctx.fillRect(0, 0, 256, 256)
+  ctx.fillStyle = "#15161a"
+  ctx.fillRect(0, 0, 512, 512)
   ctx.strokeStyle = L
-  ctx.lineWidth = 8
-  ctx.strokeRect(8, 8, 240, 240)
+  ctx.lineWidth = 10
+  ctx.strokeRect(12, 12, 488, 488)
   ctx.fillStyle = L
-  ctx.font = '700 44px "Fira Code", monospace'
+  ctx.font = '700 84px "Fira Code", monospace'
   ctx.textAlign = "center"
   ctx.textBaseline = "middle"
-  ctx.fillText(label, 128, 128)
+  ctx.fillText(label, 256, 256)
   const tex = new THREE.CanvasTexture(canvas)
+  tex.anisotropy = 8
   tex.colorSpace = THREE.SRGBColorSpace
   return tex
 }
@@ -481,12 +484,12 @@ export function DriveMode({
     scene.fog = new THREE.Fog(BOARD, 36, 76)
 
     const camera = new THREE.PerspectiveCamera(
-      42,
+      38,
       container.clientWidth / container.clientHeight,
       0.1,
       150,
     )
-    camera.position.set(0, 14, 15)
+    camera.position.set(0, 13.5, 14.5)
 
     const renderer = new THREE.WebGLRenderer({ antialias: true })
     renderer.setSize(container.clientWidth, container.clientHeight)
@@ -494,19 +497,12 @@ export function DriveMode({
     renderer.shadowMap.enabled = true
     renderer.shadowMap.type = THREE.PCFShadowMap
     renderer.outputColorSpace = THREE.SRGBColorSpace
-    renderer.toneMapping = THREE.ACESFilmicToneMapping
-    renderer.toneMappingExposure = 1.0
     container.appendChild(renderer.domElement)
 
-    // Showroom Environment Reflections (applied selectively so ground stays deep charcoal)
-    const pmrem = new THREE.PMREMGenerator(renderer)
-    const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
-    scene.environment = envTex
-
-    // Clean, Moody Lighting with Crisp Shadows
-    scene.add(new THREE.AmbientLight(0xffffff, 0.34))
-    scene.add(new THREE.HemisphereLight(0xe4e4e7, 0x0b0c0f, 0.35))
-    const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.25)
+    // Clean, Crisp Diorama Lighting (velvety dark floor + sharp directional shadow)
+    scene.add(new THREE.AmbientLight(0xffffff, 0.42))
+    scene.add(new THREE.HemisphereLight(0xf4f4f6, 0x0b0c0f, 0.45))
+    const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.4)
     dirLight.position.set(16, 28, 14)
     dirLight.castShadow = true
     dirLight.shadow.mapSize.set(2048, 2048)
@@ -519,21 +515,17 @@ export function DriveMode({
     dirLight.shadow.camera.bottom = -sBound
     scene.add(dirLight)
 
-    // Ground & Subtle Grid (low envMapIntensity keeps floor deep & crisp)
+    // Unified Clean Matte Dark Grid Floor
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(160, 160),
-      new THREE.MeshStandardMaterial({
-        color: 0x0b0c0f,
-        roughness: 0.98,
-        envMapIntensity: 0.12,
-      }),
+      new THREE.MeshStandardMaterial({ color: 0x0d0e11, roughness: 0.96 }),
     )
     ground.rotation.x = -Math.PI / 2
     ground.receiveShadow = true
     scene.add(ground)
 
-    const grid = new THREE.GridHelper(120, 48, 0x1b1d24, 0x13141a)
-    grid.position.y = 0.004
+    const grid = new THREE.GridHelper(120, 48, 0x22242c, 0x16181f)
+    grid.position.y = 0.01
     scene.add(grid)
 
     // Helper: Add Ground Label
@@ -621,121 +613,24 @@ export function DriveMode({
       scene.add(tree)
     }
 
-    // ── Textured Asphalt Avenues, Clean Curbs & Central Plaza ──
-    const asphaltTex = makeAsphaltTexture()
-    const roadMat = new THREE.MeshStandardMaterial({
-      map: asphaltTex,
-      roughness: 0.92,
-      metalness: 0.02,
-      envMapIntensity: 0.15,
-    })
-    const curbMat = new THREE.MeshStandardMaterial({
-      color: 0x20222b,
-      roughness: 0.8,
-      envMapIntensity: 0.25,
-    })
-    const stripeMat = new THREE.MeshBasicMaterial({ color: 0xe4e4e7, transparent: true, opacity: 0.45 })
-
-    // North-South & East-West asphalt roads
-    const roadNS = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 56), roadMat)
-    roadNS.rotation.x = -Math.PI / 2
-    roadNS.position.set(0, 0.012, 0)
-    roadNS.receiveShadow = true
-
-    const roadEW = new THREE.Mesh(new THREE.PlaneGeometry(58, 6.6), roadMat)
-    roadEW.rotation.x = -Math.PI / 2
-    roadEW.position.set(0, 0.013, 0)
-    roadEW.receiveShadow = true
-    scene.add(roadNS, roadEW)
-
-    // Central octagonal plaza + subtle lime ring
-    const plaza = new THREE.Mesh(new THREE.CircleGeometry(6.2, 8), roadMat)
-    plaza.rotation.x = -Math.PI / 2
-    plaza.position.set(0, 0.015, 0)
-    plaza.receiveShadow = true
-    const plazaRing = new THREE.Mesh(
-      new THREE.RingGeometry(5.95, 6.12, 8),
-      new THREE.MeshBasicMaterial({ color: L, transparent: true, opacity: 0.35 }),
-    )
-    plazaRing.rotation.x = -Math.PI / 2
-    plazaRing.position.set(0, 0.018, 0)
-    scene.add(plaza, plazaRing)
-
-    // Curbs ONLY along road edges where they never cross parking pads or cubes
+    // Clean Traffic Cones marking central hub intersections
+    const coneMat = new THREE.MeshStandardMaterial({ color: 0xc5f82a, roughness: 0.55 })
+    const baseMat = new THREE.MeshStandardMaterial({ color: 0x18191e, roughness: 0.85 })
     ;[
-      [-3.45, -20, 0.28, 12],
-      [3.45, -20, 0.28, 12],
-      [-3.45, 9.5, 0.28, 6],
-      [3.45, 9.5, 0.28, 6],
-      [-20, -3.45, 16, 0.28],
-      [-20, 3.45, 16, 0.28],
-      [20, -3.45, 16, 0.28],
-      [20, 3.45, 16, 0.28],
-    ].forEach(([cx, cz, cw, cd]) => {
-      const curb = new THREE.Mesh(new THREE.BoxGeometry(cw, 0.14, cd), curbMat)
-      curb.position.set(cx, 0.07, cz)
-      curb.receiveShadow = true
-      scene.add(curb)
-    })
-
-    // Crisp dashed lane centerlines
-    const dashGeo = new THREE.PlaneGeometry(0.16, 1.4)
-    for (let d = 7.5; d <= 24; d += 3.2) {
-      ;[
-        [0, -d, 0],
-        [0, d, 0],
-        [d, 0, Math.PI / 2],
-        [-d, 0, Math.PI / 2],
-      ].forEach(([lx, lz, rot]) => {
-        const dash = new THREE.Mesh(dashGeo, stripeMat)
-        dash.rotation.x = -Math.PI / 2
-        dash.rotation.z = rot
-        dash.position.set(lx, 0.02, lz)
-        scene.add(dash)
-      })
-    }
-
-    // Architectural Bollards & Street Lamps placed cleanly outside cubes & pads
-    const poleMat = new THREE.MeshStandardMaterial({ color: 0x2a2c36, roughness: 0.45, metalness: 0.65 })
-    const lampGlowMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3 })
-    const bollardGlowMat = new THREE.MeshBasicMaterial({ color: L })
-
-    ;[
-      [-4.8, -4.8],
-      [4.8, -4.8],
-      [-4.8, 4.8],
-      [4.8, 4.8],
-    ].forEach(([bx, bz]) => {
-      const bollard = new THREE.Group()
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.85, 10), poleMat)
-      post.position.y = 0.425
-      post.castShadow = true
-      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.12, 10), bollardGlowMat)
-      cap.position.y = 0.88
-      bollard.add(post, cap)
-      bollard.position.set(bx, 0, bz)
-      scene.add(bollard)
-    })
-
-    ;[
-      [-6.8, -11.5, 1],
-      [6.8, -11.5, -1],
-      [-9.5, 4.2, 0],
-      [9.5, 4.2, 0],
-      [-9.5, -4.2, 0],
-      [9.5, -4.2, 0],
-    ].forEach(([lx, lz, dir]) => {
-      const lamp = new THREE.Group()
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 4.4, 8), poleMat)
-      pole.position.y = 2.2
-      pole.castShadow = true
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.08, 0.08), poleMat)
-      arm.position.set(dir * 0.4, 4.35, 0)
-      const head = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.1, 0.24), lampGlowMat)
-      head.position.set(dir * 0.72, 4.28, 0)
-      lamp.add(pole, arm, head)
-      lamp.position.set(lx, 0, lz)
-      scene.add(lamp)
+      [-5.5, -5.5],
+      [5.5, -5.5],
+      [-5.5, 6.5],
+      [5.5, 6.5],
+    ].forEach(([cx, cz]) => {
+      const g = new THREE.Group()
+      const base = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.12, 0.68), baseMat)
+      base.position.y = 0.06
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.82, 8), coneMat)
+      cone.position.y = 0.48
+      cone.castShadow = true
+      g.add(base, cone)
+      g.position.set(cx, 0, cz)
+      scene.add(g)
     })
 
     // Parking Pads + Upright Project Billboards
@@ -808,49 +703,11 @@ export function DriveMode({
       }
     })
 
-    // Dynamic Car Container (supports procedural presets + optional /models/*.glb via GLTFLoader)
+    // Unified Low-Poly Car Container (instant swap, cohesive satin finish)
     const car = new THREE.Group()
-    const gltfLoader = new GLTFLoader()
-    let activeModelToken = 0
-
     const applyCarPreset = (id: CarPresetId) => {
-      activeModelToken++
-      const token = activeModelToken
       while (car.children.length > 0) car.remove(car.children[0])
       car.add(buildProceduralCar(id))
-
-      const preset = CAR_PRESETS.find((p) => p.id === id)
-      if (!preset?.glbPath) return
-      gltfLoader.load(
-        preset.glbPath,
-        (gltf) => {
-          if (token !== activeModelToken) return
-          const model = gltf.scene
-          const box = new THREE.Box3().setFromObject(model)
-          const size = new THREE.Vector3()
-          box.getSize(size)
-          const maxDim = Math.max(size.x, size.z, 0.01)
-          const scale = 3.25 / maxDim
-          model.scale.setScalar(scale)
-          model.rotation.y = preset.rotationY ?? Math.PI
-          const scaledBox = new THREE.Box3().setFromObject(model)
-          const center = new THREE.Vector3()
-          scaledBox.getCenter(center)
-          model.position.set(-center.x, -scaledBox.min.y, -center.z)
-          model.traverse((obj) => {
-            if ((obj as THREE.Mesh).isMesh) {
-              obj.castShadow = true
-              obj.receiveShadow = true
-            }
-          })
-          while (car.children.length > 0) car.remove(car.children[0])
-          car.add(model)
-        },
-        undefined,
-        () => {
-          // Optional .glb not present in public/models/; keep procedural car smoothly
-        },
-      )
     }
 
     swapCarRef.current = applyCarPreset
@@ -980,21 +837,15 @@ export function DriveMode({
         setActiveZone(foundZone)
       }
 
-      // True 3rd-person follow camera rotating smoothly behind the car's heading
-      const speedRatio = Math.min(1, Math.abs(carSpeed) / maxSpeed)
-      const camDist = 13.5 + speedRatio * 2.2
-      const camHeight = 8.2 + speedRatio * 0.8
-      const targetCamX = carX + Math.sin(carAngle) * camDist
-      const targetCamZ = carZ + Math.cos(carAngle) * camDist
-
-      const camSmooth = 1 - Math.exp(-dt * 4.8)
+      // Steady angled 3/4 overhead diorama camera (keeps world & labels upright)
+      const targetCamX = carX
+      const targetCamY = 13.5
+      const targetCamZ = carZ + 14.5
+      const camSmooth = 1 - Math.exp(-dt * 6)
       camera.position.x += (targetCamX - camera.position.x) * camSmooth
-      camera.position.y += (camHeight - camera.position.y) * camSmooth
+      camera.position.y += (targetCamY - camera.position.y) * camSmooth
       camera.position.z += (targetCamZ - camera.position.z) * camSmooth
-
-      const lookAheadX = carX - Math.sin(carAngle) * 2.6
-      const lookAheadZ = carZ - Math.cos(carAngle) * 2.6
-      camera.lookAt(lookAheadX, 0.65, lookAheadZ)
+      camera.lookAt(carX, 0.4, carZ)
 
       renderer.render(scene, camera)
       rafId = requestAnimationFrame(animate)
@@ -1007,8 +858,6 @@ export function DriveMode({
       window.removeEventListener("keydown", onKeyDown)
       window.removeEventListener("keyup", onKeyUp)
       window.removeEventListener("resize", onResize)
-      pmrem.dispose()
-      envTex.dispose()
       renderer.dispose()
       if (container.contains(renderer.domElement)) {
         container.removeChild(renderer.domElement)
@@ -1319,7 +1168,7 @@ export function DriveMode({
                 type="text"
                 value={carQuery}
                 onChange={(e) => handleCarTypeInput(e.target.value)}
-                placeholder='Type a ride: "mustang", "ferrari", "rose", "lime"...'
+                placeholder='Type a ride: "mustang", "ferrari", "black", "lime"...'
                 className="font-mono"
                 style={{
                   width: "100%",
