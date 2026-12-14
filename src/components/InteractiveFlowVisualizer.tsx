@@ -413,43 +413,10 @@ const BOARDS: Record<string, BoardData> = {
     ],
   },
   crm: {
-    title: "ZERO-COST ENTERPRISE CRM",
-    userQuery: { title: "HTTP REQUEST", subtitle: "POST /api/leads/stage" },
-    finalResponse: { title: "VERIFIED RESPONSE", subtitle: "200 OK • Audit & Webhook" },
-    stages: [
-      {
-        num: "01",
-        title: "SECURITY & RATE GATE",
-        subtitle: "Helmet, JWT, bcrypt & express-rate-limit",
-        metric: "3.2ms",
-        payload: `{ "actor": "sales_lead", "role": "MANAGER", "rateLimit": "98/100" }`,
-        checks: ["JWT + Cookie verification", "Helmet CSP headers", "Rate-limit quota check"],
-      },
-      {
-        num: "02",
-        title: "MODULAR EXPRESS ROUTER",
-        subtitle: "97 REST endpoints across 21 TypeScript services",
-        metric: "6.4ms",
-        payload: `{ "module": "stageAutoMove", "openApi": "swagger-ui", "validated": true }`,
-        checks: ["RBAC guard middleware", "Swagger/OpenAPI schema", "Stage transition rules"],
-      },
-      {
-        num: "03",
-        title: "POSTGRESQL & S3 LAYER",
-        subtitle: "24 normalized tables, 41 indexes & S3 presigned URLs",
-        metric: "14.1ms",
-        payload: `{ "tables": 24, "indexes": 41, "s3Presigned": "15m TTL" }`,
-        checks: ["Indexed FK joins", "Transactional stage history", "Presigned S3 upload"],
-      },
-      {
-        num: "04",
-        title: "TELEPHONY & CI GATE",
-        subtitle: "Exotel call webhooks + 45 Vitest/Playwright suites",
-        metric: "22.0ms",
-        payload: `{ "exotelSync": "ok", "vitestSuites": 31, "playwrightSpecs": 14 }`,
-        checks: ["Call-log webhook sync", "Excel activity export", "45 automated test suites"],
-      },
-    ],
+    userQuery: {
+      title: "USER QUERY",
+      text: "POST /api/leads/stage • Deal stage transition + Exotel sync",
+    },
     microNodes: {
       stage1: [
         { label: "Helmet Gate", icon: "shield" },
@@ -463,17 +430,87 @@ const BOARDS: Record<string, BoardData> = {
         center: { label: "97 REST Routes", icon: "cpu" },
       },
       stage3: {
-        top: "PostgreSQL (24 Tables)",
-        bottom: "AWS S3 Presigned",
-        right: "Stage History",
+        top: { label: "PostgreSQL (24)", icon: "database" },
+        bottom: { label: "AWS S3 Presigned", icon: "file" },
+        fusion: { label: "Stage History", icon: "target" },
       },
-      stage4: ["Exotel Call Sync", "Excel Export", "45 Test Suites"],
+      stage4: {
+        inputs: ["Exotel Call Sync", "Excel Export", "45 Test Suites"],
+        chipLabel: "200 OK",
+        chipSub: "Audit + Webhook",
+      },
     },
-    dataStores: [
-      { label: "POSTGRESQL", sub: "24 tables · 41 indexes", icon: "database" },
-      { label: "AWS S3", sub: "Presigned doc storage", icon: "file" },
-      { label: "EXOTEL API", sub: "Telephony call webhooks", icon: "server" },
-      { label: "TEST SUITE", sub: "31 Vitest + 14 E2E", icon: "check" },
+    stages: [
+      {
+        id: "crm-gate",
+        num: "01",
+        title: "SECURITY & RATE GATE",
+        subtitle: "Helmet, JWT, bcrypt & express-rate-limit",
+        metric: "3.2ms",
+        input: "HTTPS Request + HttpOnly JWT Cookie",
+        process: "Helmet Headers, Token Verification & Rate-Limit Quota",
+        output: "Authenticated Actor Context",
+        payload: {
+          type: "SECURITY CONTEXT PAYLOAD",
+          content: '{\n  "actor": "sales_lead",\n  "role": "MANAGER",\n  "rateLimitRemaining": 98\n}',
+          meta: "Auth: JWT + bcrypt • Guard: express-rate-limit • Headers: Helmet",
+        },
+      },
+      {
+        id: "crm-router",
+        num: "02",
+        title: "MODULAR EXPRESS ROUTER",
+        subtitle: "97 REST endpoints across 21 TypeScript services",
+        metric: "6.4ms",
+        input: "Authenticated Actor Context + Stage Payload",
+        process: "RBAC Scope Check & Stage Transition Validation",
+        output: "Validated Domain Command",
+        payload: {
+          type: "DOMAIN ROUTE DISPATCH",
+          content: 'ROUTE: POST /api/leads/stage\nService: stageAutoMove.ts (1 of 21 TS modules)\nOpenAPI Spec: Verified via swagger-ui-express',
+          meta: "Endpoints: 97 • Docs: Swagger/OpenAPI • Status: Validated",
+        },
+      },
+      {
+        id: "crm-pg",
+        num: "03",
+        title: "POSTGRESQL & S3 LAYER",
+        subtitle: "24 normalized tables, 41 indexes & S3 presigned URLs",
+        metric: "14.1ms",
+        input: "Validated Domain Command",
+        process: "Indexed Foreign-Key Transaction & S3 Presigned Dispatch",
+        output: "Committed Stage & Document Record",
+        payload: {
+          type: "RELATIONAL + S3 TRANSACTION",
+          content: 'BEGIN;\n  UPDATE leads SET stage = \'QUALIFIED\';\n  INSERT INTO company_stage_history ...;\nCOMMIT; -- S3 Presigned URL (15m TTL)',
+          meta: "Schema: 24 Tables • Indexes: 41 • Storage: AWS S3 Presigned",
+        },
+      },
+      {
+        id: "crm-ci",
+        num: "04",
+        title: "TELEPHONY & CI GATE",
+        subtitle: "Exotel call webhooks + 45 Vitest/Playwright suites",
+        metric: "22.0ms",
+        input: "Committed Stage Record + Call Event",
+        process: "Exotel Call-Log Sync & Automated Contract Verification",
+        output: "Verified Response & Activity Log",
+        payload: {
+          type: "TELEPHONY & CI VERIFICATION",
+          content: '{\n  "exotelSync": "ok",\n  "vitestSuites": 31,\n  "playwrightE2ESpecs": 14,\n  "dockerTestDb": "isolated"\n}',
+          meta: "Tests: 45 Suites Passing • Webhooks: Exotel • Export: ExcelJS",
+        },
+      },
+    ],
+    finalResponse: {
+      title: "FINAL RESPONSE",
+      text: "200 OK • Stage updated & Exotel synced",
+    },
+    stores: [
+      { name: "POSTGRESQL", sub: "24 tables · 41 indexes", iconType: "graph" },
+      { name: "AWS S3", sub: "Presigned doc storage", iconType: "doc" },
+      { name: "EXOTEL API", sub: "Telephony call webhooks", iconType: "vector" },
+      { name: "TEST SUITE", sub: "31 Vitest + 14 E2E", iconType: "policy" },
     ],
     logs: [
       { stageIndex: 0, text: "[00:00.003] GATE: Helmet headers + JWT verified for role=MANAGER" },
@@ -913,16 +950,30 @@ export function InteractiveFlowVisualizer({
       <div className="hidden p-6 sm:p-8 md:p-10 bg-[#070b07] overflow-x-auto select-none lg:block">
         <div className="min-w-[1200px] max-w-[1380px] mx-auto relative">
           
-          {/* 1. TOP REAL-TIME TELEMETRY FEEDBACK BUS */}
+          {/* 1. TOP REAL-TIME TELEMETRY FEEDBACK BUS (3D Elevated Rail) */}
           <div className="mb-6 relative">
             <div className="flex items-center justify-center">
-              <div className="flex items-center gap-2 px-4 py-1 bg-[#090f09] border border-[#1b2b1b] rounded-full text-xs font-mono">
-                <span className="w-2 h-2 rounded-full border border-[#c5f82a] flex items-center justify-center">
-                  <span className="w-1 h-1 rounded-full bg-[#c5f82a] animate-pulse" />
+              <div className="flex items-center gap-3 px-5 py-2 bg-gradient-to-b from-[#131d13] to-[#080d08] border border-[#284028] border-t-[#477547]/70 rounded-full text-xs font-mono shadow-[inset_0_1px_0_rgba(197,248,42,0.2),0_12px_28px_rgba(0,0,0,0.6)]">
+                <span className="w-2.5 h-2.5 rounded-full border border-[#c5f82a] flex items-center justify-center shadow-[0_0_8px_rgba(197,248,42,0.6)]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#c5f82a] animate-pulse" />
                 </span>
                 <span className="text-white font-bold tracking-wider">REAL-TIME TELEMETRY BUS</span>
                 <span className="text-[#334433]">•</span>
-                <span className="text-[#778877]">Latency • Invariant Assertions • Retrieval Quality • Hardware Handshake</span>
+                <div className="flex items-center gap-1.5">
+                  {stages.map((st, idx) => (
+                    <button
+                      key={st.id}
+                      onClick={() => setInspectedStageIndex(idx)}
+                      className={`px-2 py-0.5 rounded-full text-[10px] transition-all cursor-pointer border ${
+                        inspectedStageIndex === idx || (simulationState === "running" && activeStageIndex === idx)
+                          ? "bg-[#1a2b1a] border-[#c5f82a]/70 text-[#c5f82a] shadow-[0_0_10px_rgba(197,248,42,0.2)]"
+                          : "bg-[#0c120c] border-[#1c2b1c] text-[#889988] hover:text-white"
+                      }`}
+                    >
+                      {st.num}: {st.metric}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 

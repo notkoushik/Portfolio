@@ -99,6 +99,25 @@ const PROJECT_BLUEPRINTS: Record<string, {
       { icon: SettingsIcon, name: "Sub-second GPS Dispatch" },
     ],
   },
+  crm: {
+    projectType: "Full-Stack Enterprise CRM",
+    stats: [
+      { icon: ServerIcon, title: "97 Endpoints", sub: "21 Modular TS Services" },
+      { icon: DatabaseIcon, title: "24 PG Tables", sub: "41 Indexes + AWS S3" },
+      { icon: ShieldIcon, title: "45 Test Suites", sub: "31 Vitest + 14 E2E" },
+    ],
+    steps: [
+      { icon: ShieldIcon, title: "Helmet + JWT + Rate Gate" },
+      { icon: ServerIcon, title: "97 Modular Express Routes" },
+      { icon: DatabaseIcon, title: "PostgreSQL (24 Tables) + S3" },
+      { icon: FileCodeIcon, title: "Exotel Webhooks & CI Suite" },
+    ],
+    modules: [
+      { icon: ServerIcon, name: "97 REST Endpoints" },
+      { icon: DatabaseIcon, name: "24 PG Tables / 41 Indexes" },
+      { icon: SettingsIcon, name: "45 Vitest & Playwright Suites" },
+    ],
+  },
 }
 
 export function ArchitectureModal({
