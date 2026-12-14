@@ -1,5 +1,6 @@
 import React from "react"
 import oneHrmsPreview from "../assets/onehrms-preview.jpg"
+import noesisPreview from "../assets/noesis-preview.png"
 
 const L = "#c5f82a"
 const BK = "#0a0a0a"
@@ -62,6 +63,24 @@ function BrowserChrome({
 }
 
 function NoesisFacecard() {
+  return (
+    <BrowserChrome url="noesis-fawn.vercel.app">
+      <img
+        src={noesisPreview}
+        alt="Noesis AI Knowledge Reasoning Platform live graph preview"
+        style={{
+          width: "100%",
+          height: "100%",
+          objectFit: "cover",
+          objectPosition: "center top",
+          display: "block",
+        }}
+      />
+    </BrowserChrome>
+  )
+}
+
+function NoesisLegacyMockup() {
   return (
     <BrowserChrome url="noesis.dev">
       <div
@@ -442,8 +461,75 @@ function MedTekFacecard() {
   )
 }
 
+function CrmFacecard() {
+  return (
+    <BrowserChrome url="crm.techoptima.in">
+      <div
+        style={{
+          height: "100%",
+          padding: "10px",
+          display: "flex",
+          flexDirection: "column",
+          gap: 8,
+          background: "#0c0c0c",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
+          <span style={{ fontFamily: "'Inter Tight', sans-serif", fontSize: "0.68rem", fontWeight: 700, color: WH }}>
+            Enterprise CRM
+          </span>
+          <span
+            className="font-mono"
+            style={{
+              fontSize: "0.5rem",
+              color: L,
+              background: "rgba(197,248,42,0.08)",
+              border: "1px solid rgba(197,248,42,0.25)",
+              padding: "2px 6px",
+              borderRadius: "3px",
+            }}
+          >
+            97 ENDPOINTS
+          </span>
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, flex: 1 }}>
+          {[
+            { label: "PG SCHEMA", value: "24 Tables · 41 Idx" },
+            { label: "TEST SUITE", value: "45 Vitest + E2E" },
+            { label: "STORAGE", value: "AWS S3 Presigned" },
+            { label: "TELEPHONY", value: "Exotel Webhooks" },
+          ].map((stat) => (
+            <div
+              key={stat.label}
+              style={{
+                background: "#131417",
+                border: "1px solid #23252c",
+                borderRadius: "5px",
+                padding: "7px 8px",
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "center",
+                gap: 3,
+              }}
+            >
+              <span className="font-mono" style={{ fontSize: "0.45rem", color: DM }}>
+                {stat.label}
+              </span>
+              <span className="font-mono" style={{ fontSize: "0.56rem", color: WH, fontWeight: 600 }}>
+                {stat.value}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </BrowserChrome>
+  )
+}
+
 export function ProjectFacecard({ projectId }: { projectId: string }) {
   if (projectId === "noesis") return <NoesisFacecard />
   if (projectId === "onehrms") return <OneHrmsFacecard />
+  if (projectId === "crm") return <CrmFacecard />
   return <MedTekFacecard />
 }

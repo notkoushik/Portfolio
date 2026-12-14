@@ -87,16 +87,16 @@ export const RESUME_DATA = {
         "Designed a layered, clean-architecture backend separating the Knowledge Engine, Context Builder, and Prompt Builder into independent modules via a repository-pattern data-access layer over PostgreSQL and Prisma ORM.",
         "Engineered a Knowledge Graph as the core reasoning substrate, using BFS/DFS traversal to resolve concept dependencies and feed structured context into a hybrid retrieval pipeline.",
         "Implemented a Hybrid Retrieval-Augmented Generation pipeline combining graph traversal with semantic retrieval, and structured a Context Engineering layer for token-efficient prompt assembly.",
-        "Architected a provider-abstraction layer for multi-provider LLM integration (Gemini, Groq), enabling model swaps without pipeline changes, with the schema designed for future multi-user architecture.",
+        "Architected a provider-abstraction layer for multi-provider LLM integration (Gemini, Groq), enabling zero-downtime model swaps over a tenant-ready relational schema.",
       ],
       metrics: [
         "BFS/DFS Concept Resolution",
-        "Token-Efficient Context Assembly",
-        "Multi-Provider Abstraction",
+        "SM-2 Spaced Repetition",
+        "15 Vitest & Supertest Checks",
       ],
       architectureNote:
         "Knowledge Engine ──▶ Graph Traversal (BFS/DFS) ──▶ Context Engineering ──▶ Provider Layer (Gemini / Groq)",
-      githubUrl: "https://github.com/notkoushik",
+      githubUrl: "https://github.com/notkoushik/Noesis",
     },
     {
       id: "onehrms",
@@ -162,6 +162,39 @@ export const RESUME_DATA = {
       ],
       architectureNote:
         "Patient Triage ──▶ Gemini AI Inference ──▶ Haversine Geo-Dispatch ──▶ Real-time WebSocket Stream",
+      githubUrl: "https://github.com/notkoushik",
+    },
+    {
+      id: "crm",
+      num: "04",
+      title: "Enterprise CRM",
+      subtitle: "Zero-Cost Enterprise CRM Platform",
+      year: "2026",
+      category: "multi-tenant",
+      categoryLabel: "Full-Stack Enterprise CRM",
+      stack: [
+        "TypeScript",
+        "Express.js",
+        "PostgreSQL",
+        "AWS S3",
+        "Swagger/OpenAPI",
+        "Vitest",
+        "Playwright",
+      ],
+      summary:
+        "Production-grade CRM backend engineered at TechOptima with 97 REST endpoints across 21 modular TypeScript services, 24 normalized PostgreSQL tables (41 indexes), S3 presigned storage, and Exotel telephony webhooks.",
+      bullets: [
+        "Built 97 REST endpoints across 21 modular TypeScript server files with Helmet security headers, express-rate-limit, JWT/bcrypt RBAC, and interactive Swagger/OpenAPI documentation.",
+        "Modeled 24 normalized PostgreSQL tables with 41 indexes supporting pipeline stage automation, call-log tracking, Exotel webhooks, Excel exports, and AWS S3 presigned document uploads.",
+        "Verified API contracts and end-to-end flows with 45 automated test files (31 Vitest unit/API suites and 14 Playwright E2E specs) in an isolated Docker PostgreSQL environment.",
+      ],
+      metrics: [
+        "97 REST Endpoints",
+        "24 PG Tables / 41 Indexes",
+        "45 Vitest & Playwright Suites",
+      ],
+      architectureNote:
+        "RBAC + Rate-Limit ──▶ Express Services (97) ──▶ PostgreSQL (24 Tables) ──▶ AWS S3 / Exotel",
       githubUrl: "https://github.com/notkoushik",
     },
   ] as Project[],

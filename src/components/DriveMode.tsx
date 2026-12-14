@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState, useCallback } from "react"
 import * as THREE from "three"
 import { RESUME_DATA, Project } from "../data/resumeData"
 import oneHrmsPreview from "../assets/onehrms-preview.jpg"
+import noesisPreview from "../assets/noesis-preview.png"
 import { ArrowUpRight } from "./Icons"
 
 type CarPresetId = "mustang" | "ferrari" | "black" | "lime"
@@ -1021,6 +1022,9 @@ export function DriveMode({
         let tex: THREE.Texture
         if (zone.project.id === "onehrms") {
           tex = texLoader.load(oneHrmsPreview)
+          tex.colorSpace = THREE.SRGBColorSpace
+        } else if (zone.project.id === "noesis") {
+          tex = texLoader.load(noesisPreview)
           tex.colorSpace = THREE.SRGBColorSpace
         } else {
           tex = makeProjectBillboardTexture(zone.project)

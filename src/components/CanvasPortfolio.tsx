@@ -35,6 +35,7 @@ const STICKY_NOTES: Record<string, { text: string; rotate: number }> = {
   noesis: { text: "Hybrid RAG +\nBFS/DFS Graph", rotate: -3 },
   onehrms: { text: "Multi-Tenant RBAC\n+ ZKTeco Sync", rotate: 3 },
   medtek: { text: "AI Triage +\nGPS Dispatch", rotate: -2.5 },
+  crm: { text: "97 Endpoints +\n45 Test Suites", rotate: 2.5 },
 }
 
 const CURSOR_TOUR = [

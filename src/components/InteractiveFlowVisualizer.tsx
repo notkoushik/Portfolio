@@ -412,6 +412,76 @@ const BOARDS: Record<string, BoardData> = {
       { stageIndex: 3, text: "[00:08.900] SIGN_DISPATCH: RSA-2048 cryptographic signature affixed • Status 200 OK" },
     ],
   },
+  crm: {
+    title: "ZERO-COST ENTERPRISE CRM",
+    userQuery: { title: "HTTP REQUEST", subtitle: "POST /api/leads/stage" },
+    finalResponse: { title: "VERIFIED RESPONSE", subtitle: "200 OK • Audit & Webhook" },
+    stages: [
+      {
+        num: "01",
+        title: "SECURITY & RATE GATE",
+        subtitle: "Helmet, JWT, bcrypt & express-rate-limit",
+        metric: "3.2ms",
+        payload: `{ "actor": "sales_lead", "role": "MANAGER", "rateLimit": "98/100" }`,
+        checks: ["JWT + Cookie verification", "Helmet CSP headers", "Rate-limit quota check"],
+      },
+      {
+        num: "02",
+        title: "MODULAR EXPRESS ROUTER",
+        subtitle: "97 REST endpoints across 21 TypeScript services",
+        metric: "6.4ms",
+        payload: `{ "module": "stageAutoMove", "openApi": "swagger-ui", "validated": true }`,
+        checks: ["RBAC guard middleware", "Swagger/OpenAPI schema", "Stage transition rules"],
+      },
+      {
+        num: "03",
+        title: "POSTGRESQL & S3 LAYER",
+        subtitle: "24 normalized tables, 41 indexes & S3 presigned URLs",
+        metric: "14.1ms",
+        payload: `{ "tables": 24, "indexes": 41, "s3Presigned": "15m TTL" }`,
+        checks: ["Indexed FK joins", "Transactional stage history", "Presigned S3 upload"],
+      },
+      {
+        num: "04",
+        title: "TELEPHONY & CI GATE",
+        subtitle: "Exotel call webhooks + 45 Vitest/Playwright suites",
+        metric: "22.0ms",
+        payload: `{ "exotelSync": "ok", "vitestSuites": 31, "playwrightSpecs": 14 }`,
+        checks: ["Call-log webhook sync", "Excel activity export", "45 automated test suites"],
+      },
+    ],
+    microNodes: {
+      stage1: [
+        { label: "Helmet Gate", icon: "shield" },
+        { label: "JWT Auth", icon: "check" },
+        { label: "Rate Limiter", icon: "settings" },
+      ],
+      stage2: {
+        top: { label: "Express App", icon: "server" },
+        left: { label: "RBAC Guard", icon: "shield" },
+        right: { label: "OpenAPI Spec", icon: "file" },
+        center: { label: "97 REST Routes", icon: "cpu" },
+      },
+      stage3: {
+        top: "PostgreSQL (24 Tables)",
+        bottom: "AWS S3 Presigned",
+        right: "Stage History",
+      },
+      stage4: ["Exotel Call Sync", "Excel Export", "45 Test Suites"],
+    },
+    dataStores: [
+      { label: "POSTGRESQL", sub: "24 tables · 41 indexes", icon: "database" },
+      { label: "AWS S3", sub: "Presigned doc storage", icon: "file" },
+      { label: "EXOTEL API", sub: "Telephony call webhooks", icon: "server" },
+      { label: "TEST SUITE", sub: "31 Vitest + 14 E2E", icon: "check" },
+    ],
+    logs: [
+      { stageIndex: 0, text: "[00:00.003] GATE: Helmet headers + JWT verified for role=MANAGER" },
+      { stageIndex: 1, text: "[00:00.010] ROUTER: Matched POST /api/leads/stage across 97 REST routes" },
+      { stageIndex: 2, text: "[00:00.024] PG_TX: Updated deal stage & company_stage_history (41 indexes)" },
+      { stageIndex: 3, text: "[00:00.046] VERIFY: Exotel call log synced • 45 test suites green" },
+    ],
+  },
 }
 
 function renderNodeIcon(iconName: string, size = 16, className = "text-[#c5f82a]") {
