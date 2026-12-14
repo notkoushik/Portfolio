@@ -39,7 +39,7 @@ function trackEdge(e: React.MouseEvent<HTMLElement>) {
 }
 
 /* ── Section Label ── */
-function Label({ n, text }: { n: string text: string }) {
+function Label({ n, text }: { n: string; text: string }) {
   return (
     <div
       style={{

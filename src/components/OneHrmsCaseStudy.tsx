@@ -439,8 +439,8 @@ export function OneHrmsCaseStudy({ project, onClose }: OneHrmsCaseStudyProps) {
 
       {/* ── Main Canvas (Generous left padding, perfectly centered and balanced) ── */}
       <main
-        className="w-full max-w-[1440px] mx-auto px-8 sm:px-14 md:px-20 lg:px-24 py-12 sm:py-16 md:py-20 animate-modal-pop"
-        style={{ paddingLeft: "clamp(2rem, 5vw, 6rem)", paddingRight: "clamp(2rem, 5vw, 6rem)" }}
+        className="w-full max-w-[1440px] mx-auto px-4 sm:px-14 md:px-20 lg:px-24 py-12 sm:py-16 md:py-20 animate-modal-pop"
+        style={{ paddingLeft: "clamp(1rem, 5vw, 6rem)", paddingRight: "clamp(1rem, 5vw, 6rem)" }}
       >
         {/* ── Hero Section: Balanced 2-Column Architectural Layout ── */}
         <header className="mb-24 sm:mb-28">
@@ -596,7 +596,7 @@ export function OneHrmsCaseStudy({ project, onClose }: OneHrmsCaseStudyProps) {
               Interactive Request-Flow Visualizer & Topology
             </h2>
             <p className="text-xs sm:text-sm text-[#777777] mt-1 font-normal leading-relaxed">
-              Step through the deterministic pipeline execution from query normalization to verified LLM inference.
+              Follow a sample request through each stage and inspect how its payload changes.
             </p>
           </div>
 

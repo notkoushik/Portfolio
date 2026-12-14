@@ -29,16 +29,16 @@ interface ArchitectureModalProps {
 const PROJECT_BLUEPRINTS: Record<string, {
   projectType: string
   stats: Array<{
-    icon: React.ComponentType<{ size?: number className?: string }>
+    icon: React.ComponentType<{ size?: number; className?: string }>
     title: string
     sub: string
   }>
   steps: Array<{
-    icon: React.ComponentType<{ size?: number className?: string }>
+    icon: React.ComponentType<{ size?: number; className?: string }>
     title: string
   }>
   modules: Array<{
-    icon: React.ComponentType<{ size?: number className?: string }>
+    icon: React.ComponentType<{ size?: number; className?: string }>
     name: string
   }>
 }> = {

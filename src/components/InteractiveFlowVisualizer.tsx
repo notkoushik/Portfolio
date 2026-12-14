@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react"
+import React, { useState, useEffect, useId, useRef } from "react"
 import {
   CheckIcon,
   TerminalIcon,
@@ -523,6 +523,7 @@ export function InteractiveFlowVisualizer({
   const board = BOARDS[projectId] || BOARDS.noesis
   const stages = board.stages
   const micro = board.microNodes
+  const stageDetailsId = useId()
 
   // State: simulation lifecycle & playback
   const [activeStageIndex, setActiveStageIndex] = useState<number>(0)
@@ -573,7 +574,7 @@ export function InteractiveFlowVisualizer({
     setIsStartingUp(true)
     setSimulationState("running")
     // Keka Preparatory Inhale & Ignition Burst (240ms)
-    setTimeout(() => {
+    sequenceTimerRef.current = setTimeout(() => {
       setIsStartingUp(false)
       executeStage(0)
     }, 240)
@@ -581,6 +582,7 @@ export function InteractiveFlowVisualizer({
 
   const pauseSimulation = () => {
     if (sequenceTimerRef.current) clearTimeout(sequenceTimerRef.current)
+    setIsStartingUp(false)
     setSimulationState("paused")
   }
 
@@ -601,6 +603,7 @@ export function InteractiveFlowVisualizer({
 
   const stepManual = (direction: "prev" | "next") => {
     if (sequenceTimerRef.current) clearTimeout(sequenceTimerRef.current)
+    setIsStartingUp(false)
     setSimulationState("paused")
 
     let nextIdx = direction === "next" ? inspectedStageIndex + 1 : inspectedStageIndex - 1
@@ -628,13 +631,22 @@ export function InteractiveFlowVisualizer({
   }, [])
 
   const currentInspected = stages[inspectedStageIndex] || stages[0]
+  const stageNodes = [
+    micro.stage1,
+    [micro.stage2.top, micro.stage2.left, micro.stage2.right, micro.stage2.center],
+    [micro.stage3.top, micro.stage3.bottom, micro.stage3.fusion],
+    [
+      ...micro.stage4.inputs.map((label) => ({ label, icon: "file" })),
+      { label: `${micro.stage4.chipLabel} · ${micro.stage4.chipSub}`, icon: "cpu" },
+    ],
+  ]
 
   return (
     <div className="w-full bg-[#060906] border border-[#162216] rounded-sm overflow-hidden mb-24 shadow-2xl">
       {/* ── TOP CONTROL BAR ── */}
-      <div className="px-6 py-4 bg-[#090d09] border-b border-[#142014] flex flex-wrap items-center justify-between gap-4">
+      <div className="px-4 sm:px-6 py-4 bg-[#090d09] border-b border-[#142014] flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2.5 mb-1">
+          <div className="flex flex-wrap items-center gap-2.5 mb-1">
             <span
               className={`w-2.5 h-2.5 rounded-full ${
                 simulationState === "running"
@@ -653,17 +665,21 @@ export function InteractiveFlowVisualizer({
               {projectTitle}
             </span>
           </div>
-          <p className="text-xs text-[#778877] font-sans">
-            Real-time visual telemetry • Keka-smooth SVG motion • Click any stage to inspect live payload
+          <p className="text-sm text-[#a0b0a0] lg:text-xs lg:text-[#778877] font-sans">
+            <span className="lg:hidden">Select a stage to inspect its payload, or run the full request.</span>
+            <span className="hidden lg:inline">
+              Real-time visual telemetry • Keka-smooth SVG motion • Click any stage to inspect live payload
+            </span>
           </p>
         </div>
 
         {/* Action Controls */}
-        <div className="flex items-center gap-3 font-mono text-xs">
+        <div className="flex flex-wrap items-center gap-2 lg:gap-3 font-mono text-xs max-lg:[&_button]:min-h-11 max-lg:[&_button]:min-w-11">
           {/* Speed Toggle */}
           <div className="flex items-center bg-[#0d140d] border border-[#1f301f] rounded-xs p-0.5">
             <button
               onClick={() => setSpeed("1x")}
+              aria-pressed={speed === "1x"}
               className={`px-2 py-1 rounded-xs cursor-pointer transition-colors ${
                 speed === "1x"
                   ? "bg-[#182618] text-[#c5f82a] font-bold"
@@ -674,6 +690,7 @@ export function InteractiveFlowVisualizer({
             </button>
             <button
               onClick={() => setSpeed("2x")}
+              aria-pressed={speed === "2x"}
               className={`px-2 py-1 rounded-xs cursor-pointer transition-colors ${
                 speed === "2x"
                   ? "bg-[#182618] text-[#c5f82a] font-bold"
@@ -745,8 +762,85 @@ export function InteractiveFlowVisualizer({
         </div>
       </div>
 
+      <div className="bg-[#070b07] p-4 sm:p-6 lg:hidden">
+        <div className="border-l-2 border-[#385538] pl-3">
+          <p className="font-mono text-xs font-bold tracking-wider text-[#c5f82a]">{board.userQuery.title}</p>
+          <p className="mt-1 text-sm text-[#d1dfd1] wrap-anywhere">{board.userQuery.text}</p>
+        </div>
+
+        <ol aria-label="Request stages" className="my-4 space-y-2">
+          {stages.map((stage, index) => {
+            const selected = inspectedStageIndex === index
+            const running = simulationState === "running" && stageStatuses[index] === "processing"
+            const completed = stageStatuses[index] === "completed"
+
+            return (
+              <li key={stage.id}>
+                <button
+                  type="button"
+                  aria-current={selected ? "step" : undefined}
+                  aria-controls={stageDetailsId}
+                  onClick={() => setInspectedStageIndex(index)}
+                  className={`grid w-full min-h-14 cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-sm border px-3 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c5f82a] ${
+                    selected || running ? "border-[#8eb52a] bg-[#172116]" : "border-[#263626] bg-[#0c120c]"
+                  }`}
+                >
+                  <span className="font-mono text-xs font-bold text-[#c5f82a]">{stage.num}</span>
+                  <span className="text-sm font-semibold leading-snug text-white">{stage.title}</span>
+                  <span className="text-right font-mono text-xs text-[#b5c5b5]">
+                    {stage.metric}
+                    {running && <span className="block text-[#c5f82a]">Running</span>}
+                    {completed && <span className="block text-[#b5d49e]">Done</span>}
+                  </span>
+                </button>
+              </li>
+            )
+          })}
+        </ol>
+
+        <section id={stageDetailsId} aria-labelledby={`${stageDetailsId}-title`} className="rounded-sm border border-[#263626] bg-[#0c120c] p-3 sm:p-4">
+          <h3 id={`${stageDetailsId}-title`} className="text-sm font-bold text-white">
+            {currentInspected.num} · {currentInspected.title}
+          </h3>
+          <p className="mt-1 text-sm text-[#b5c5b5]">{currentInspected.subtitle}</p>
+          <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 border-t border-[#263626] pt-3 text-sm">
+            <dt className="font-medium text-[#b5c5b5]">Input</dt>
+            <dd className="text-white wrap-anywhere">{currentInspected.input}</dd>
+            <dt className="font-medium text-[#b5c5b5]">Process</dt>
+            <dd className="text-white wrap-anywhere">{currentInspected.process}</dd>
+            <dt className="font-medium text-[#b5c5b5]">Output</dt>
+            <dd className="text-white wrap-anywhere">{currentInspected.output}</dd>
+          </dl>
+          <ul aria-label="Stage components" className="mt-3 flex flex-wrap gap-2">
+            {stageNodes[inspectedStageIndex].map(({ label, icon }) => (
+              <li key={label} className="flex items-center gap-2 rounded-sm border border-[#263626] bg-[#0a0f0a] px-2 py-1.5 text-sm text-[#d1dfd1]">
+                <span aria-hidden="true" className="shrink-0">{renderNodeIcon(icon, 14)}</span>
+                {label}
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <div className={`mt-4 border-l-2 pl-3 ${simulationState === "completed" ? "border-[#c5f82a]" : "border-[#385538]"}`}>
+          <p className="font-mono text-xs font-bold tracking-wider text-[#c5f82a]">{board.finalResponse.title}</p>
+          <p className="mt-1 text-sm text-[#d1dfd1]">{board.finalResponse.text}</p>
+        </div>
+
+        <details className="mt-4 border-t border-[#263626]">
+          <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-[#d1dfd1]">Supporting infrastructure</summary>
+          <dl className="grid grid-cols-2 gap-2">
+            {board.stores.map((store) => (
+              <div key={store.name} className="min-w-0 rounded-sm border border-[#263626] p-2.5">
+                <dt className="text-xs font-bold text-[#c5f82a] wrap-anywhere">{store.name}</dt>
+                <dd className="mt-1 text-sm text-[#d1dfd1] wrap-anywhere">{store.sub}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+      </div>
+
       {/* ── MAIN ARCHITECTURAL CANVAS ── */}
-      <div className="p-6 sm:p-8 md:p-10 bg-[#070b07] overflow-x-auto select-none">
+      <div className="hidden p-6 sm:p-8 md:p-10 bg-[#070b07] overflow-x-auto select-none lg:block">
         <div className="min-w-[1200px] max-w-[1380px] mx-auto relative">
           
           {/* 1. TOP REAL-TIME TELEMETRY FEEDBACK BUS */}
@@ -1396,11 +1490,11 @@ export function InteractiveFlowVisualizer({
       </div>
 
       {/* ── LOWER SPLIT: LIVE KERNEL EXECUTION LOGS & PAYLOAD INSPECTOR ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-[#162416] bg-[#060906]">
+      <div className="grid grid-cols-1 lg:grid-cols-12 lg:divide-x divide-[#162416] bg-[#060906]">
         {/* Left Column (6 cols): Live Kernel Execution Logs */}
-        <div className="lg:col-span-6 p-6 sm:p-8 flex flex-col justify-between bg-[#070b07]">
+        <div className="order-2 min-w-0 p-4 sm:p-8 lg:order-none lg:col-span-6 border-t border-[#162416] lg:border-t-0 flex flex-col justify-between bg-[#070b07]">
           <div>
-            <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#142014]">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-[#142014]">
               <div className="flex items-center gap-2 text-xs font-mono font-bold text-white tracking-wider uppercase">
                 <TerminalIcon size={14} className="text-[#c5f82a]" />
                 <span>LIVE KERNEL EXECUTION LOGS</span>
@@ -1410,7 +1504,7 @@ export function InteractiveFlowVisualizer({
               </span>
             </div>
 
-            <div className="font-mono text-xs text-[#779977] space-y-2 bg-[#050805] border border-[#162416] p-4 rounded-xs min-h-[170px] leading-relaxed">
+            <div className="font-mono text-xs text-[#779977] space-y-2 bg-[#050805] border border-[#162416] p-4 rounded-xs min-h-[170px] leading-relaxed wrap-anywhere">
               {board.logs.map((log, idx) => {
                 const isVisible =
                   simulationState === "completed" ||
@@ -1446,16 +1540,16 @@ export function InteractiveFlowVisualizer({
             </div>
           </div>
 
-          <div className="mt-4 pt-3 border-t border-[#121c12] flex items-center justify-between text-[11px] font-mono text-[#556655]">
+          <div className="mt-4 pt-3 border-t border-[#121c12] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[#556655]">
             <span>ENGINE: NODE.JS v20 • DETERMINISTIC IN-MEMORY RUNTIME</span>
             <span className="text-emerald-400 font-semibold">● KERNEL READY</span>
           </div>
         </div>
 
         {/* Right Column (6 cols): Active Payload Transformation & Spec */}
-        <div className="lg:col-span-6 p-6 sm:p-8 flex flex-col justify-between bg-[#080d08]">
+        <div className="min-w-0 border-t border-[#162416] p-4 sm:p-8 lg:col-span-6 lg:border-t-0 flex flex-col justify-between bg-[#080d08]">
           <div>
-            <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#142014]">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-[#142014]">
               <div className="flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#c5f82a]" />
                 <span className="text-xs font-mono font-bold text-white tracking-wider uppercase">
@@ -1476,7 +1570,7 @@ export function InteractiveFlowVisualizer({
               <div className="text-[#556655] text-[10px] mb-1">
                 // DATA BUFFER [STAGE {currentInspected.num}]
               </div>
-              <pre className="text-white font-medium whitespace-pre-wrap font-mono">
+              <pre className="text-white font-medium whitespace-pre-wrap wrap-anywhere font-mono">
                 {currentInspected.payload.content}
               </pre>
             </div>
@@ -1489,7 +1583,7 @@ export function InteractiveFlowVisualizer({
             </div>
           </div>
 
-          <div className="pt-4 border-t border-[#121c12] text-xs font-mono text-[#667766] flex items-center justify-between">
+          <div className="hidden pt-4 border-t border-[#121c12] text-xs font-mono text-[#667766] lg:flex items-center justify-between">
             <span>Click any stage card above to inspect its real-time payload.</span>
             <span className="text-[#889988]">STAGE {currentInspected.num} / 04</span>
           </div>

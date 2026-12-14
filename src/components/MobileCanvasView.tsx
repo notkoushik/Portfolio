@@ -1,4 +1,4 @@
-import React, { useState } from "react"
+import React, { useEffect, useRef, useState } from "react"
 import { RESUME_DATA, Project } from "../data/resumeData"
 import { ProjectFacecard } from "./ProjectFacecards"
 import {
@@ -42,6 +42,38 @@ export function MobileCanvasView({
 }) {
   const [activeId, setActiveId] = useState("m-intro")
   const [copiedEmail, setCopiedEmail] = useState(false)
+  const pillRefs = useRef<Record<string, HTMLButtonElement | null>>({})
+
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return
+    const elements = SECTIONS.map((s) => document.getElementById(s.id)).filter(
+      (el): el is HTMLElement => Boolean(el),
+    )
+    if (elements.length === 0) return
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
+        if (visible[0]?.target.id) {
+          setActiveId(visible[0].target.id)
+        }
+      },
+      { rootMargin: "-120px 0px -55% 0px", threshold: 0.01 },
+    )
+
+    elements.forEach((el) => observer.observe(el))
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    pillRefs.current[activeId]?.scrollIntoView({
+      behavior: "smooth",
+      block: "nearest",
+      inline: "center",
+    })
+  }, [activeId])
 
   const scrollToSection = (id: string) => {
     setActiveId(id)
@@ -68,7 +100,7 @@ export function MobileCanvasView({
         color: WH,
         fontFamily: "'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif",
         overflowX: "hidden",
-        paddingBottom: 48,
+        paddingBottom: "calc(88px + env(safe-area-inset-bottom, 0px))",
       }}
     >
       {/* ── Sticky Floating Mobile Header + Horizontal Layer Strip ── */}
@@ -178,6 +210,9 @@ export function MobileCanvasView({
             return (
               <button
                 key={s.id}
+                ref={(el) => {
+                  pillRefs.current[s.id] = el
+                }}
                 type="button"
                 onClick={() => scrollToSection(s.id)}
                 style={{

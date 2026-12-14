@@ -262,7 +262,9 @@ export function PortfolioChatbot({
     setLoading(false)
   }
 
-  const bottomOffset = isCanvasDesktop ? 142 : 16
+  const bottomOffset: number | string = isCanvasDesktop
+    ? 142
+    : "calc(16px + env(safe-area-inset-bottom, 0px))"
   const rightOffset = isCanvasDesktop ? 10 : 16
 
   return (
@@ -279,7 +281,7 @@ export function PortfolioChatbot({
         <div
           style={{
             width: "min(92vw, 360px)",
-            height: 460,
+            height: "min(460px, calc(100dvh - 100px))",
             background: UI,
             border: `1px solid ${BORDER}`,
             borderRadius: "14px",
