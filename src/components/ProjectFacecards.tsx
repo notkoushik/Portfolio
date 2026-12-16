@@ -63,7 +63,7 @@ function BrowserChrome({
   )
 }
 
-function NoesisFacecard() {
+function NoesisFacecard({ showSample }: { showSample: boolean }) {
   const [step, setStep] = useState(-1)
   const { stages, userQuery, finalResponse, answer } = noesisSample
   const finished = step === stages.length
@@ -89,7 +89,7 @@ function NoesisFacecard() {
           display: "block",
         }}
       />
-      <div
+      {showSample && <div
         onDoubleClick={event => event.stopPropagation()}
         style={{ position: "absolute", inset: "auto 10px 10px", pointerEvents: "none" }}
       >
@@ -131,7 +131,7 @@ function NoesisFacecard() {
           </button>
           <span role="status" className="sr-only">{finished ? `${finalResponse.title}. ${answer}` : playing ? "Sample query running" : ""}</span>
         </div>
-      </div>
+      </div>}
     </BrowserChrome>
   )
 }
@@ -583,8 +583,8 @@ function CrmFacecard() {
   )
 }
 
-export function ProjectFacecard({ projectId }: { projectId: string }) {
-  if (projectId === "noesis") return <NoesisFacecard />
+export function ProjectFacecard({ projectId, showSample = true }: { projectId: string; showSample?: boolean }) {
+  if (projectId === "noesis") return <NoesisFacecard showSample={showSample} />
   if (projectId === "onehrms") return <OneHrmsFacecard />
   if (projectId === "crm") return <CrmFacecard />
   return <MedTekFacecard />

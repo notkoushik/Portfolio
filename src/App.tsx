@@ -3,6 +3,7 @@ import { RESUME_DATA, Project } from "./data/resumeData"
 import portraitImg from "./assets/portrait-custom.png"
 import { ResumeModal } from "./components/ResumeModal"
 import { ArchitectureModal } from "./components/ArchitectureModal"
+import { ProjectFacecard } from "./components/ProjectFacecards"
 import { StudioPortrait } from "./components/StudioPortrait"
 import { CanvasPortfolio } from "./components/CanvasPortfolio"
 import { MobileCanvasView } from "./components/MobileCanvasView"
@@ -378,22 +379,18 @@ function Hero({ onOpenResume }: { onOpenResume: () => void }) {
   }
 
   return (
-    <section
+    <section className="list-hero"
       style={{
-        minHeight: "100svh",
-        display: "flex",
-        flexDirection: "column",
         borderBottom: `1px solid ${RU}`,
       }}
     >
       {/* Top Headline Section */}
-      <div
+      <div className="list-hero-heading"
         style={{
           flex: 1,
           display: "flex",
           flexDirection: "column",
           justifyContent: "center",
-          padding: "clamp(5rem, 11vh, 8.5rem) clamp(1.25rem, 5vw, 4rem) 0",
           maxWidth: 1400,
           margin: "0 auto",
           width: "100%",
@@ -550,20 +547,19 @@ function Hero({ onOpenResume }: { onOpenResume: () => void }) {
       </div>
 
       {/* Middle Grid: Bio Narrative & Editorial Photo */}
-      <div
+      <div className="list-hero-middle"
         style={{
           maxWidth: 1400,
           margin: "0 auto",
           width: "100%",
-          padding: "clamp(2.5rem, 5vh, 4.5rem) clamp(1.25rem, 5vw, 4rem)",
-          display: "grid",
+
           gridTemplateColumns:
             "repeat(auto-fit, minmax(min(100%, 420px), 1fr))",
           gap: "2.5rem",
           alignItems: "center",
         }}
       >
-        <div>
+        <div className="list-hero-bio">
           <p
             style={{
               fontSize: "1.05rem",
@@ -756,7 +752,7 @@ function Hero({ onOpenResume }: { onOpenResume: () => void }) {
 
         {/* Clean Studio Portrait with Lime Frame Accents */}
         <div
-          className="mx-auto sm:mx-0"
+          className="list-portrait mx-auto sm:mx-0"
           style={{
             position: "relative",
             alignSelf: "center",
@@ -879,19 +875,16 @@ function ProjectRow({
   const [hov, setHov] = useState(false)
 
   return (
-    <div
+    <article
+      className="list-project-row"
       onMouseEnter={() => setHov(true)}
       onMouseLeave={() => setHov(false)}
-      onClick={() => onSelect(p)}
       style={{
         borderBottom: `1px solid ${hov ? L : RU}`,
         background: hov ? L : "transparent",
         transition: "background 0.25s, border-color 0.25s",
         cursor: "pointer",
-        padding: "clamp(1.75rem, 4vh, 3rem) clamp(1.25rem, 5vw, 4rem)",
         display: "grid",
-        gridTemplateColumns: "70px 1fr auto",
-        gap: "2rem",
         alignItems: "start",
         maxWidth: 1400,
         margin: "0 auto",
@@ -915,7 +908,7 @@ function ProjectRow({
 
       {/* Info */}
       <div>
-        <div
+        <h3
           className="font-cond"
           style={{
             fontSize: "clamp(2.4rem, 5vw, 4.8rem)",
@@ -928,7 +921,7 @@ function ProjectRow({
           }}
         >
           {p.title}
-        </div>
+        </h3>
 
         <div
           className="font-mono"
@@ -1035,8 +1028,6 @@ function ProjectRow({
         style={{
           textAlign: "right",
           display: "flex",
-          flexDirection: "column",
-          alignItems: "flex-end",
           gap: "1.5rem",
         }}
       >
@@ -1053,7 +1044,11 @@ function ProjectRow({
           {p.year}
         </span>
 
-        <span
+        <button
+          type="button"
+          className="list-project-action"
+          onClick={() => onSelect(p)}
+          aria-label={`Inspect ${p.title} architecture`}
           style={{
             fontFamily: "DM Sans, sans-serif",
             fontWeight: 700,
@@ -1063,9 +1058,9 @@ function ProjectRow({
           }}
         >
           {p.id === "noesis" ? "⚡ Launch Graph Spec →" : "Inspect Spec →"}
-        </span>
+        </button>
       </div>
-    </div>
+    </article>
   )
 }
 
@@ -1103,16 +1098,90 @@ function Work({ onSelectProject }: { onSelectProject: (p: Project) => void }) {
           className="font-mono"
           style={{ fontSize: "0.65rem", color: DM, letterSpacing: "0.14em" }}
         >
-          3 PRODUCTION PLATFORMS
+          {RESUME_DATA.projects.length} PROJECTS
         </span>
       </div>
 
-      <div style={{ borderTop: `1px solid ${RU}` }}>
-        {RESUME_DATA.projects.map((p) => (
-          <ProjectRow key={p.id} p={p} onSelect={onSelectProject} />
+      <div className="list-projects" style={{ "--count": RESUME_DATA.projects.length } as React.CSSProperties}>
+        {RESUME_DATA.projects.map((p, index) => (
+          <React.Fragment key={p.id}>
+            <figure className="list-project-preview" aria-label={`${p.title} preview`}>
+              <div className="list-project-media">
+                <ProjectFacecard projectId={p.id} showSample={false} />
+              </div>
+              <figcaption className="font-mono"><span>{p.num} / {String(RESUME_DATA.projects.length).padStart(2, "0")}</span>{p.title}</figcaption>
+            </figure>
+            <div className="list-project-entry" style={{ "--row": index + 1 } as React.CSSProperties}>
+              <ProjectRow p={p} onSelect={onSelectProject} />
+            </div>
+          </React.Fragment>
         ))}
       </div>
     </section>
+  )
+}
+
+function ListShowcase({ onOpenResume, onSelectProject }: {
+  onOpenResume: () => void
+  onSelectProject: (project: Project) => void
+}) {
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" })
+    const scene = root.current!
+    const hero = scene.querySelector<HTMLElement>(".list-intro > section")!
+    const work = scene.querySelector<HTMLElement>("#work")!
+    const entries = Array.from(scene.querySelectorAll<HTMLElement>(".list-project-entry"))
+    const previews = Array.from(scene.querySelectorAll<HTMLElement>(".list-project-preview"))
+    const wide = matchMedia("(min-width: 960px) and (prefers-reduced-motion: no-preference)")
+    const motion = matchMedia("(prefers-reduced-motion: no-preference)")
+    let frame = 0
+    const clamp = (value: number) => Math.max(0, Math.min(1, value))
+
+    function update() {
+      frame = 0
+      if (!motion.matches) return
+      const height = window.innerHeight
+      const bounds = work.getBoundingClientRect()
+      if (bounds.bottom < 0) return
+      const cover = clamp((height - bounds.top) / height)
+      hero.style.setProperty("--cover", String(cover))
+      if (!wide.matches) return
+      // Read positions together, then reveal each incoming preview across a short scroll distance.
+      const tops = entries.map(entry => entry.getBoundingClientRect().top)
+      previews.forEach((preview, index) => {
+        const reveal = index === 0 ? 1 : clamp((height * 0.59 - tops[index]) / (height * 0.20))
+        preview.style.setProperty("--hidden-edge", `${(1 - reveal) * 100}%`)
+      })
+    }
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(update)
+    }
+    const resize = new ResizeObserver(() => {
+      scene.style.setProperty("--hero-height", `${hero.offsetHeight}px`)
+      schedule()
+    })
+    resize.observe(hero)
+    resize.observe(work)
+    window.addEventListener("scroll", schedule, { passive: true })
+    window.addEventListener("resize", schedule)
+    wide.addEventListener("change", schedule)
+    motion.addEventListener("change", schedule)
+    update()
+    return () => {
+      resize.disconnect()
+      window.removeEventListener("scroll", schedule)
+      window.removeEventListener("resize", schedule)
+      wide.removeEventListener("change", schedule)
+      motion.removeEventListener("change", schedule)
+      cancelAnimationFrame(frame)
+    }
+  }, [])
+  return (
+    <div className="list-showcase" ref={root}>
+      <div className="list-intro"><Hero onOpenResume={onOpenResume} /></div>
+      <Work onSelectProject={onSelectProject} />
+    </div>
   )
 }
 
@@ -1987,7 +2056,7 @@ function Contact() {
         <div style={{ marginBottom: "3.5rem" }}>
           <a
             href={`mailto:${RESUME_DATA.personal.email}`}
-            className="font-cond"
+            className="list-contact-title font-cond"
             style={{
               display: "block",
               fontSize: "clamp(2.4rem, 6.5vw, 6.5rem)",
@@ -2305,7 +2374,7 @@ export default function App() {
         background: BK,
         color: WH,
         minHeight: "100vh",
-        overflowX: "hidden",
+        overflowX: viewMode === "list" ? "clip" : "hidden",
       }}
     >
       {viewMode === "drive" ? (
@@ -2357,9 +2426,8 @@ export default function App() {
             onOpenResume={() => setResumeOpen(true)}
             onSwitchToCanvas={() => setViewMode("canvas")}
           />
-          <main style={{ paddingTop: 64 }}>
-            <Hero onOpenResume={() => setResumeOpen(true)} />
-            <Work onSelectProject={(p) => setSelectedProject(p)} />
+          <main className="list-view" style={{ paddingTop: 64 }}>
+            <ListShowcase onOpenResume={() => setResumeOpen(true)} onSelectProject={setSelectedProject} />
             <Experience />
             <About onOpenResume={() => setResumeOpen(true)} />
             <Skills />
