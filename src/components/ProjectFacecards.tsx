@@ -1,4 +1,5 @@
-import React from "react"
+import React, { useEffect, useState } from "react"
+import { noesisSample } from "./InteractiveFlowVisualizer"
 import oneHrmsPreview from "../assets/onehrms-preview.jpg"
 import noesisPreview from "../assets/noesis-preview.png"
 
@@ -63,6 +64,18 @@ function BrowserChrome({
 }
 
 function NoesisFacecard() {
+  const [step, setStep] = useState(-1)
+  const { stages, userQuery, finalResponse, answer } = noesisSample
+  const finished = step === stages.length
+  const playing = step >= 0 && !finished
+  const stage = stages[step]
+
+  useEffect(() => {
+    if (!playing) return
+    const timer = window.setTimeout(() => setStep(step + 1), 750)
+    return () => window.clearTimeout(timer)
+  }, [step, playing])
+
   return (
     <BrowserChrome url="noesis-fawn.vercel.app">
       <img
@@ -76,6 +89,49 @@ function NoesisFacecard() {
           display: "block",
         }}
       />
+      <div
+        onDoubleClick={event => event.stopPropagation()}
+        style={{ position: "absolute", inset: "auto 10px 10px", pointerEvents: "none" }}
+      >
+        <div
+          style={{
+            width: step < 0 ? "fit-content" : "100%", pointerEvents: "auto",
+            background: "#131313", border: `1px solid ${RU}`, borderRadius: 8,
+            padding: step < 0 ? 0 : 10,
+          }}
+        >
+          {step >= 0 && (
+            <>
+              <div aria-hidden="true" style={{ display: "flex", gap: 4, marginBottom: 6 }}>
+                {stages.map((item, index) => (
+                  <span key={item.id} style={{ flex: 1, height: 3, background: index === step ? L : "#414141" }} />
+                ))}
+              </div>
+              <div className="font-mono" style={{ color: L, fontSize: 12, fontWeight: 600 }}>
+                {finished ? finalResponse.title : `${stage.num} · ${stage.title}`}
+              </div>
+              <p style={{ fontSize: 14, lineHeight: 1.35, margin: "4px 0 8px", color: WH }}>
+                {finished ? answer : step === 0 ? userQuery.text : stage.subtitle}
+              </p>
+            </>
+          )}
+          <button
+            type="button"
+            aria-disabled={playing}
+            onClick={() => {
+              if (!playing) setStep(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? stages.length : 0)
+            }}
+            style={{
+              color: WH, background: "#202124", border: "1px solid #454545",
+              borderRadius: 7, padding: "6px 10px", fontSize: 14, fontWeight: 600,
+              cursor: playing ? "default" : "pointer",
+            }}
+          >
+            {finished ? "Replay sample query" : playing ? "Running sample…" : "Run sample query"}
+          </button>
+          <span role="status" className="sr-only">{finished ? `${finalResponse.title}. ${answer}` : playing ? "Sample query running" : ""}</span>
+        </div>
+      </div>
     </BrowserChrome>
   )
 }

@@ -78,6 +78,8 @@ interface BoardData {
   logs: Array<{ stageIndex: number; text: string }>
 }
 
+const noesisAnswer = "RBAC strictly limits tenant access to isolated partition org_0x9f. User holds SecOps_Admin with verified ReadWrite privileges."
+
 const BOARDS: Record<string, BoardData> = {
   noesis: {
     userQuery: {
@@ -164,7 +166,7 @@ const BOARDS: Record<string, BoardData> = {
         output: "Validated Completion",
         payload: {
           type: "VALIDATED COMPLETION",
-          content: 'HTTP/2 200 OK [stream: complete]\nProvider: Groq Llama-3-70b-versatile (Fallback: Gemini 1.5 Pro)\nResult: "RBAC strictly limits tenant access to isolated partition org_0x9f. User holds SecOps_Admin with verified ReadWrite privileges."',
+          content: `HTTP/2 200 OK [stream: complete]\nProvider: Groq Llama-3-70b-versatile (Fallback: Gemini 1.5 Pro)\nResult: "${noesisAnswer}"`,
           meta: "TTFT: 110ms • Total Latency: 210ms • Tokens Out: 142 • Grounding: 100%",
         },
       },
@@ -520,6 +522,8 @@ const BOARDS: Record<string, BoardData> = {
     ],
   },
 }
+
+export const noesisSample = { ...BOARDS.noesis, answer: noesisAnswer }
 
 function renderNodeIcon(iconName: string, size = 16, className = "text-[#c5f82a]") {
   switch (iconName) {

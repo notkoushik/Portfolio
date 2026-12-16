@@ -269,6 +269,7 @@ export function PortfolioChatbot({
 
   return (
     <div
+      data-canvas-chat={isCanvasDesktop || undefined}
       style={{
         position: "fixed",
         right: rightOffset,

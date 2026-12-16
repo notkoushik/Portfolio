@@ -60,6 +60,9 @@ export function CanvasPortfolio({
   onEnterDrive: () => void
 }) {
   const viewportRef = useRef<HTMLDivElement>(null)
+  const toolbarRef = useRef<HTMLElement>(null)
+  const layersRef = useRef<HTMLElement>(null)
+  const minimapRef = useRef<HTMLDivElement>(null)
   const [copiedEmail, setCopiedEmail] = useState(false)
   const [activeFrameId, setActiveFrameId] = useState<string>("intro")
   const [hoveredFrameId, setHoveredFrameId] = useState<string | null>(null)
@@ -132,12 +135,47 @@ export function CanvasPortfolio({
   ]
 
   // Focus a specific frame smoothly
-  const focusFrame = useCallback((frame: FrameDef) => {
+  const focusFrame = useCallback((frame: FrameDef, fitVisibleArea = false) => {
     setActiveFrameId(frame.id)
     setFollowCursor(false)
     const vp = viewportRef.current
     if (!vp) return
     const rect = vp.getBoundingClientRect()
+    if (fitVisibleArea) {
+      const shell = vp.querySelector<HTMLElement>(`[data-frame-id="${frame.id}"]`)
+      if (!shell) return
+      // Focusing a canvas control can scroll the clipped viewport independently of the camera.
+      vp.scrollTo({ left: 0, top: 0, behavior: "instant" })
+      const card = shell.getBoundingClientRect()
+      const scale = card.width / shell.offsetWidth
+      const note = shell.querySelector("[data-frame-note]")?.getBoundingClientRect()
+      // Include the overhanging annotation in world coordinates, even mid-transition.
+      const overhang = note ? Math.max(0, (card.top - note.top) / scale) : 0
+      const width = Math.max(card.right, note?.right ?? card.right) - card.left
+      const worldWidth = width / scale
+      const worldHeight = shell.offsetHeight + overhang
+      const margin = 16
+      const left = (layersRef.current?.getBoundingClientRect().right ?? rect.left) + margin
+      const top = (toolbarRef.current?.getBoundingClientRect().bottom ?? rect.top) + margin
+      const corners = [
+        minimapRef.current,
+        document.querySelector("[data-canvas-chat]"),
+      ].flatMap(el => el?.getClientRects().length ? [el.getBoundingClientRect()] : [])
+      // Each bottom-right overlay can be cleared above it or to its left.
+      const regions = [rect.right, ...corners.map(box => box.left)].map(edge => {
+        const right = edge - margin
+        const bottom = Math.min(rect.bottom, ...corners.filter(box => box.left < edge).map(box => box.top)) - margin
+        return { right, bottom, fit: Math.min((right - left) / worldWidth, (bottom - top) / worldHeight) }
+      })
+      const region = regions.reduce((best, next) => next.fit > best.fit ? next : best)
+      const zoom = Math.min(camRef.current.zoom, region.fit)
+      setCam({
+        x: (left + region.right) / 2 - rect.left - (frame.x + worldWidth / 2) * zoom,
+        y: (top + region.bottom) / 2 - rect.top - (frame.y - overhang + worldHeight / 2) * zoom,
+        zoom,
+      })
+      return
+    }
     const padX = 280 // account for floating sidebar
     const padY = 120 // account for floating toolbar
     const fitZoom = Math.min(
@@ -371,7 +409,7 @@ export function CanvasPortfolio({
             transform: `translate(${cam.x}px, ${cam.y}px) scale(${cam.zoom})`,
             transformOrigin: "0 0",
             transition:
-              dragRef.current.dragging
+              dragRef.current.dragging || window.matchMedia("(prefers-reduced-motion: reduce)").matches
                 ? "none"
                 : "transform 0.36s cubic-bezier(0.16, 1, 0.3, 1)",
             width: WORLD_W,
@@ -516,7 +554,10 @@ export function CanvasPortfolio({
                 <div style={{ display: "flex", gap: 12, flexShrink: 0 }}>
                   <button
                     type="button"
-                    onClick={() => focusFrame(projectFrames[0])}
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      focusFrame(projectFrames.find(frame => frame.id === "noesis")!, true)
+                    }}
                     style={{
                       background: WH,
                       color: BOARD,
@@ -997,6 +1038,7 @@ export function CanvasPortfolio({
                         />
                       </svg>
                       <div
+                        data-frame-note
                         style={{
                           fontFamily: "'Caveat', cursive",
                           background: "#ffe27a",
@@ -1245,7 +1287,7 @@ export function CanvasPortfolio({
       </div>
 
       {/* ── Floating Top Figma Toolbar ── */}
-      <header
+      <header ref={toolbarRef}
         style={{
           position: "fixed",
           top: 10,
@@ -1385,7 +1427,7 @@ export function CanvasPortfolio({
       </header>
 
       {/* ── Floating Left Layers Sidebar ── */}
-      <aside
+      <aside ref={layersRef}
         style={{
           position: "fixed",
           top: 70,
@@ -1507,6 +1549,7 @@ export function CanvasPortfolio({
 
       {/* ── Floating Bottom-Right Minimap ── */}
       <div
+        ref={minimapRef}
         data-no-pan="true"
         onClick={(e) => {
           const rect = e.currentTarget.getBoundingClientRect()
@@ -1612,6 +1655,7 @@ function FrameShell({
   const highlighted = hovered
   return (
     <div
+      data-frame-id={frame.id}
       onClick={onSelect}
       onDoubleClick={onDoubleClick}
       onMouseEnter={() => onHover(true)}
