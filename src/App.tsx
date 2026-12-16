@@ -4,6 +4,7 @@ import portraitImg from "./assets/portrait-custom.png"
 import { ResumeModal } from "./components/ResumeModal"
 import { ArchitectureModal } from "./components/ArchitectureModal"
 import { ProjectFacecard } from "./components/ProjectFacecards"
+import { LiquidCursor } from "./components/LiquidCursor"
 import { StudioPortrait } from "./components/StudioPortrait"
 import { CanvasPortfolio } from "./components/CanvasPortfolio"
 import { MobileCanvasView } from "./components/MobileCanvasView"
@@ -2433,6 +2434,7 @@ export default function App() {
             <Skills />
             <Honors />
             <Contact />
+            {!selectedProject && !resumeOpen && <LiquidCursor />}
           </main>
         </>
       )}
