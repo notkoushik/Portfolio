@@ -11,6 +11,9 @@ importers:
       '@types/three':
         specifier: ^0.187.0
         version: 0.187.0
+      cannon-es:
+        specifier: ^0.20.0
+        version: 0.20.0
       react:
         specifier: ^19.0.0
         version: 19.2.4
@@ -50,6 +53,9 @@ importers:
         version: 8.0.5(@types/node@22.19.17)(jiti@2.6.1)
 
 packages:
+
+  cannon-es@0.20.0:
+    resolution: {integrity: sha512-eZhWTZIkFOnMAJOgfXJa9+b3kVlvG+FX4mdkpePev/w/rP5V8NRquGyEozcjPfEoXUlb+p7d9SUcmDSn14prOA==}
 
   '@dimforge/rapier3d-compat@0.12.0':
     resolution: {integrity: sha512-uekIGetywIgopfD97oDL5PfeezkFpNhwlzlaEYNOA0N6ghdsOvh/HYjSMek5Q2O1PYvRSDFcqFVJl4r4ZBwOow==}
@@ -589,6 +595,8 @@ packages:
         optional: true
 
 snapshots:
+
+  cannon-es@0.20.0: {}
 
   '@dimforge/rapier3d-compat@0.12.0': {}
 

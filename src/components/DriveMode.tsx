@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback } from "react"
 import * as THREE from "three"
+import { createDrivePhysics, halfDepth, loopX, loopZ } from "./DrivePhysics"
+import { buildDistrict } from "./DriveDistrict"
 import { RESUME_DATA, Project } from "../data/resumeData"
 import oneHrmsPreview from "../assets/onehrms-preview.jpg"
 import noesisPreview from "../assets/noesis-preview.png"
@@ -531,37 +533,17 @@ interface ZoneDef {
   action?: "email"
 }
 
-interface PhysicsCube {
-  mesh: THREE.Mesh
-  vx: number
-  vy: number
-  vz: number
-  rx: number
-  ry: number
-  rz: number
-  size: number
-}
-
-function makeAsphaltTexture() {
-  const canvas = document.createElement("canvas")
-  canvas.width = 256
-  canvas.height = 256
-  const ctx = canvas.getContext("2d")!
-  ctx.fillStyle = "#16171c"
-  ctx.fillRect(0, 0, 256, 256)
-  for (let i = 0; i < 4200; i++) {
-    const x = Math.random() * 256
-    const y = Math.random() * 256
-    const v = 18 + Math.floor(Math.random() * 18)
-    ctx.fillStyle = `rgb(${v},${v + 1},${v + 4})`
-    ctx.fillRect(x, y, 1.5, 1.5)
-  }
-  const tex = new THREE.CanvasTexture(canvas)
-  tex.wrapS = THREE.RepeatWrapping
-  tex.wrapT = THREE.RepeatWrapping
-  tex.repeat.set(8, 8)
-  tex.colorSpace = THREE.SRGBColorSpace
-  return tex
+function disposeMeshes(root: THREE.Object3D) {
+  root.traverse(object => {
+    if (!(object instanceof THREE.Mesh || object instanceof THREE.Line)) return
+    if (object instanceof THREE.InstancedMesh) object.dispose()
+    object.geometry.dispose()
+    const materials = Array.isArray(object.material) ? object.material : [object.material]
+    for (const material of materials) {
+      material.map?.dispose()
+      material.dispose()
+    }
+  })
 }
 
 function makeTextPlane(
@@ -692,10 +674,12 @@ function makeProjectBillboardTexture(project: Project) {
 }
 
 export function DriveMode({
+  paused,
   onExitToCanvas,
   onOpenResume,
   onSelectProject,
 }: {
+  paused: boolean
   onExitToCanvas: () => void
   onOpenResume: () => void
   onSelectProject: (p: Project) => void
@@ -708,6 +692,9 @@ export function DriveMode({
   const activeZoneRef = useRef<ZoneDef | null>(null)
   activeZoneRef.current = activeZone
 
+  const running = useRef(false)
+  running.current = started && !paused
+  const mapRef = useRef<HTMLCanvasElement>(null)
   const keysRef = useRef<Record<string, boolean>>({})
   const resetCarRef = useRef<() => void>(() => {})
   const swapCarRef = useRef<(id: CarPresetId) => void>(() => {})
@@ -824,11 +811,11 @@ export function DriveMode({
 
     // Scene & Camera
     const scene = new THREE.Scene()
-    scene.background = new THREE.Color(BOARD)
-    scene.fog = new THREE.Fog(BOARD, 36, 76)
+    scene.background = new THREE.Color(0x536878)
+    scene.fog = new THREE.Fog(0x536878, 30, 67)
 
     const camera = new THREE.PerspectiveCamera(
-      38,
+      46,
       container.clientWidth / container.clientHeight,
       0.1,
       150,
@@ -846,15 +833,16 @@ export function DriveMode({
     container.appendChild(renderer.domElement)
 
     // Clean, Crisp Diorama Lighting (velvety dark floor + sharp directional shadow + subtle rim)
-    scene.add(new THREE.AmbientLight(0xffffff, 0.45))
+    scene.add(new THREE.AmbientLight(0xffffff, 0.68))
     scene.add(new THREE.HemisphereLight(0xf4f4f6, 0x0b0c0f, 0.5))
-    const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.45)
-    dirLight.position.set(16, 28, 14)
+    const dirLight = new THREE.DirectionalLight(0xffedcf, 2.25)
+    dirLight.position.set(23, 26, 12)
+    dirLight.shadow.normalBias = .025
     dirLight.castShadow = true
     dirLight.shadow.mapSize.set(2048, 2048)
     dirLight.shadow.camera.near = 2
     dirLight.shadow.camera.far = 85
-    const sBound = 32
+    const sBound = 44
     dirLight.shadow.camera.left = -sBound
     dirLight.shadow.camera.right = sBound
     dirLight.shadow.camera.top = sBound
@@ -865,18 +853,8 @@ export function DriveMode({
     rimLight.position.set(-16, 14, -18)
     scene.add(rimLight)
 
-    // Unified Clean Matte Dark Grid Floor
-    const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(160, 160),
-      new THREE.MeshStandardMaterial({ color: 0x0d0e11, roughness: 0.96 }),
-    )
-    ground.rotation.x = -Math.PI / 2
-    ground.receiveShadow = true
-    scene.add(ground)
-
-    const grid = new THREE.GridHelper(120, 48, 0x22242c, 0x16181f)
-    grid.position.y = 0.01
-    scene.add(grid)
+    const physics = createDrivePhysics()
+    buildDistrict(scene, physics, zones)
 
     // Helper: Add Ground Label
     const addGroundLabel = (
@@ -899,15 +877,14 @@ export function DriveMode({
     }
 
     addGroundLabel("BACKEND & AI ARCHITECT", 0, 3.8, 12, 2, WH, 38)
-    addGroundLabel("THE STACK ^", 0, -6.2, 8, 1.4, L, 40)
-    addGroundLabel("PROJECTS >", 7.2, 0, 7, 1.3, L, 40)
-    addGroundLabel("< EXPERIENCE", -7.5, 0, 8, 1.3, L, 40)
-    addGroundLabel("CONTACT v", 0, 9.2, 7.5, 1.3, L, 40)
+    addGroundLabel("THE STACK ^", 0, -7.25, 8, 1.4, L, 46)
+    addGroundLabel("PROJECTS >", 5.15, 0, 6, 1.3, L, 43)
+    addGroundLabel("< EXPERIENCE", -5.05, 0, 6.2, 1.3, L, 43)
+    addGroundLabel("CONTACT v", 0, 9.65, 7.5, 1.3, L, 46)
     addGroundLabel("LET'S BUILD SOMETHING", 0, 14.5, 12, 1.8, WH, 38)
 
     // Knockable 3D Name Blocks (K O U S H I K) in front of spawn
     const nameLetters = ["K", "O", "U", "S", "H", "I", "K"]
-    const cubes: PhysicsCube[] = []
     nameLetters.forEach((letter, idx) => {
       const size = 1.15
       const tex = makeCubeFaceTexture(letter)
@@ -921,7 +898,7 @@ export function DriveMode({
       mesh.castShadow = true
       mesh.receiveShadow = true
       scene.add(mesh)
-      cubes.push({ mesh, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, rz: 0, size })
+      physics.prop(mesh, size)
     })
 
     // Knockable 3D Stack Cubes (North)
@@ -941,27 +918,8 @@ export function DriveMode({
       mesh.castShadow = true
       mesh.receiveShadow = true
       scene.add(mesh)
-      cubes.push({ mesh, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, rz: 0, size })
+      physics.prop(mesh, size)
     })
-
-    // Northern Pine Trees (muted deep forest green, low env reflection)
-    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4a3525, roughness: 0.95, envMapIntensity: 0.2 })
-    const leafMat = new THREE.MeshStandardMaterial({ color: 0x1e402c, roughness: 0.9, envMapIntensity: 0.2 })
-    for (let tx = -18; tx <= 18; tx += 4.5) {
-      const tree = new THREE.Group()
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 1.2, 6), trunkMat)
-      trunk.position.y = 0.6
-      trunk.castShadow = true
-      const cone1 = new THREE.Mesh(new THREE.ConeGeometry(1.3, 2.4, 7), leafMat)
-      cone1.position.y = 2.2
-      cone1.castShadow = true
-      const cone2 = new THREE.Mesh(new THREE.ConeGeometry(0.95, 1.9, 7), leafMat)
-      cone2.position.y = 3.4
-      cone2.castShadow = true
-      tree.add(trunk, cone1, cone2)
-      tree.position.set(tx, 0, -21 - (Math.abs(tx) % 3))
-      scene.add(tree)
-    }
 
     // Clean Traffic Cones marking central hub intersections
     const coneMat = new THREE.MeshStandardMaterial({ color: 0xc5f82a, roughness: 0.55 })
@@ -979,20 +937,25 @@ export function DriveMode({
       cone.position.y = 0.48
       cone.castShadow = true
       g.add(base, cone)
-      g.position.set(cx, 0, cz)
+      base.position.y -= .45
+      cone.position.y -= .45
+      g.position.set(cx, .45, cz)
+      physics.prop(g, .56, .9, 2)
       scene.add(g)
     })
 
     // Parking Pads + Upright Project Billboards
     const padMeshes: Record<string, THREE.Mesh> = {}
+    const billboards: THREE.Mesh<THREE.BoxGeometry, THREE.Material[]>[] = []
     const texLoader = new THREE.TextureLoader()
 
     zones.forEach((zone) => {
+      const accent = zone.project ? L : zone.category === "Experience" ? "#83caff" : "#ffb96c"
       // Glowing border outline
       const edges = new THREE.EdgesGeometry(new THREE.PlaneGeometry(zone.w, zone.d))
       const line = new THREE.LineSegments(
         edges,
-        new THREE.LineBasicMaterial({ color: L }),
+        new THREE.LineBasicMaterial({ color: accent }),
       )
       line.rotation.x = -Math.PI / 2
       line.position.set(zone.x, 0.03, zone.z)
@@ -1002,7 +965,7 @@ export function DriveMode({
       const fill = new THREE.Mesh(
         new THREE.PlaneGeometry(zone.w - 0.15, zone.d - 0.15),
         new THREE.MeshBasicMaterial({
-          color: L,
+          color: accent,
           transparent: true,
           opacity: 0.05,
         }),
@@ -1013,7 +976,7 @@ export function DriveMode({
       padMeshes[zone.id] = fill
 
       // Ground title under pad
-      addGroundLabel(zone.title, zone.x, zone.z + zone.d / 2 + 0.85, 4.6, 0.85, WH, 36)
+      addGroundLabel(zone.title, zone.x, zone.z, 6, 1.1, WH, 44)
 
       // Upright 3D Billboard behind Project pads
       if (zone.project) {
@@ -1040,7 +1003,10 @@ export function DriveMode({
             new THREE.MeshStandardMaterial({ color: 0x121318 }),
           ],
         )
-        board.position.set(zone.x, boardH / 2 + 0.35, zone.z - zone.d / 2 - 1.3)
+        const boardZ = zone.z + Math.sign(zone.z) * (zone.d / 2 + 1.3)
+        board.position.set(zone.x, boardH / 2 + 0.35, boardZ)
+        billboards.push(board)
+        physics.barrier(zone.x, boardZ, boardW, .22, boardH + .35)
         board.castShadow = true
         board.receiveShadow = true
         scene.add(board)
@@ -1050,7 +1016,7 @@ export function DriveMode({
         const postMat = new THREE.MeshStandardMaterial({ color: 0x2a2c34 })
         ;[-1.8, 1.8].forEach((ox) => {
           const post = new THREE.Mesh(postGeo, postMat)
-          post.position.set(zone.x + ox, 0.25, zone.z - zone.d / 2 - 1.3)
+          post.position.set(zone.x + ox, 0.25, boardZ)
           scene.add(post)
         })
       }
@@ -1060,7 +1026,8 @@ export function DriveMode({
     const car = new THREE.Group()
     let activeCarRig: CarRig | null = null
     const applyCarPreset = (id: CarPresetId) => {
-      while (car.children.length > 0) car.remove(car.children[0])
+      disposeMeshes(car)
+      car.clear()
       const rig = buildProceduralCar(id)
       activeCarRig = rig
       car.add(rig.group)
@@ -1070,31 +1037,41 @@ export function DriveMode({
     applyCarPreset(carPreset)
     scene.add(car)
 
-    // Car physics state
-    let carX = 0
-    let carZ = 0
-    let carAngle = 0
-    let carSpeed = 0
-    let wheelSteer = 0
-
+    // Recycle paired rear-tire marks during hard braking and lateral slides.
+    const tracks = new THREE.InstancedMesh(
+      new THREE.PlaneGeometry(.18, 1),
+      new THREE.MeshBasicMaterial({ color: 0x13181c, transparent: true, opacity: .45, depthWrite: false }),
+      240,
+    )
+    tracks.count = 0
+    tracks.frustumCulled = false
+    scene.add(tracks)
+    const lastTires = [new THREE.Vector3(), new THREE.Vector3()]
+    const tire = new THREE.Vector3()
+    const mark = new THREE.Object3D()
+    let trackIndex = 0
+    let skidding = false
+    const clearInput = () => { keysRef.current = {} }
     const resetCar = () => {
-      carX = 0
-      carZ = 0
-      carAngle = 0
-      carSpeed = 0
-      car.position.set(0, 0, 0)
-      car.rotation.y = 0
+      clearInput()
+      physics.reset()
+      tracks.count = trackIndex = 0
+      skidding = false
+      camera.position.set(0, 14, 15)
+      setActiveZone(null)
     }
     resetCarRef.current = resetCar
-
-    // Input handlers
     const onKeyDown = (e: KeyboardEvent) => {
-      keysRef.current[e.key.toLowerCase()] = true
-      if (e.key.toLowerCase() === "r") resetCar()
-      if (e.key === "Enter" && activeZoneRef.current) {
+      if (!running.current || e.target instanceof HTMLInputElement) return
+      const key = e.key.toLowerCase()
+      if (key.startsWith("arrow") || key === " ") e.preventDefault()
+      keysRef.current[key] = true
+      if (key === "r" && !e.repeat) resetCar()
+      if (key === "enter" && !e.repeat && activeZoneRef.current && !(e.target instanceof HTMLButtonElement)) {
         triggerZoneAction(activeZoneRef.current)
       }
     }
+    window.addEventListener("blur", clearInput)
     const onKeyUp = (e: KeyboardEvent) => {
       keysRef.current[e.key.toLowerCase()] = false
     }
@@ -1117,86 +1094,46 @@ export function DriveMode({
       const dt = Math.min((now - lastTime) / 1000, 0.05)
       lastTime = now
 
-      const keys = keysRef.current
-      const forward = keys["w"] || keys["arrowup"]
-      const backward = keys["s"] || keys["arrowdown"]
-      const left = keys["a"] || keys["arrowleft"]
-      const right = keys["d"] || keys["arrowright"]
-
-      const accel = 22
-      const maxSpeed = 13.5
-      if (forward) carSpeed = Math.min(maxSpeed, carSpeed + accel * dt)
-      else if (backward) carSpeed = Math.max(-maxSpeed * 0.65, carSpeed - accel * dt)
-      else carSpeed *= Math.pow(0.06, dt) // smooth friction
-
-      if (Math.abs(carSpeed) > 0.25) {
-        const steerDir = carSpeed >= 0 ? 1 : -1
-        const steerRate = 2.6
-        if (left) carAngle += steerRate * steerDir * dt
-        if (right) carAngle -= steerRate * steerDir * dt
-      }
-
-      // Move car along facing vector (-Z is forward)
-      carX -= Math.sin(carAngle) * carSpeed * dt
-      carZ -= Math.cos(carAngle) * carSpeed * dt
-
-      // Soft world bounds
-      carX = Math.max(-34, Math.min(34, carX))
-      carZ = Math.max(-28, Math.min(28, carZ))
-
+      if (!running.current) clearInput()
+      const { state, position } = physics
+      const previousDistance = state.distance
+      physics.update(running.current ? dt : 0, keysRef.current)
+      const carX = position.x
+      const carZ = position.z
       car.position.set(carX, 0, carZ)
-      car.rotation.y = carAngle
-
-      // Articulated wheel rotation, front steering angle, and subtle suspension pitch/roll
-      const targetSteer = left ? 0.42 : right ? -0.42 : 0
-      wheelSteer += (targetSteer - wheelSteer) * Math.min(1, dt * 12)
-      if (activeCarRig) {
-        const spinDelta = (carSpeed * dt) / activeCarRig.wheelRadius
-        for (const w of activeCarRig.wheels) {
-          w.spinGroup.rotation.x -= spinDelta
-          if (w.isFront) {
-            w.steerGroup.rotation.y = wheelSteer
+      car.rotation.y = state.angle
+      const sliding = state.slip > 2.3 || (keysRef.current[" "] && Math.abs(state.speed) > 3)
+      if (sliding && running.current) {
+        for (const [index, last] of lastTires.entries()) {
+          tire.set(index ? .91 : -.91, .035, 1.08).applyQuaternion(car.quaternion).add(car.position)
+          const length = tire.distanceTo(last)
+          if (skidding && length < .05) continue
+          if (skidding && length < 2) {
+            mark.position.lerpVectors(last, tire, .5)
+            mark.rotation.set(-Math.PI / 2, Math.atan2(tire.x - last.x, tire.z - last.z), 0, "YXZ")
+            mark.scale.y = length + .01
+            mark.updateMatrix()
+            tracks.setMatrixAt(trackIndex, mark.matrix)
+            trackIndex = (trackIndex + 1) % tracks.instanceMatrix.count
+            tracks.count = Math.min(tracks.count + 1, tracks.instanceMatrix.count)
+            tracks.instanceMatrix.needsUpdate = true
           }
+          last.copy(tire)
         }
-        const targetPitch = forward ? 0.025 : backward ? -0.025 : 0
-        const targetRoll = (Math.abs(carSpeed) / maxSpeed) * (left ? -0.035 : right ? 0.035 : 0)
-        activeCarRig.bodyGroup.rotation.x += (targetPitch - activeCarRig.bodyGroup.rotation.x) * Math.min(1, dt * 8)
-        activeCarRig.bodyGroup.rotation.z += (targetRoll - activeCarRig.bodyGroup.rotation.z) * Math.min(1, dt * 8)
       }
-
-      // Update knockable physics cubes
-      cubes.forEach((c) => {
-        const dx = c.mesh.position.x - carX
-        const dz = c.mesh.position.z - carZ
-        const dist = Math.hypot(dx, dz)
-        const minDist = 1.65
-        if (dist < minDist && dist > 0.001) {
-          const nx = dx / dist
-          const nz = dz / dist
-          const impact = Math.max(4, Math.abs(carSpeed) * 1.15)
-          c.vx += nx * impact
-          c.vz += nz * impact
-          c.vy = 2.8
-          c.rx = (Math.random() - 0.5) * 8
-          c.rz = (Math.random() - 0.5) * 8
+      skidding = Boolean(sliding)
+      if (activeCarRig) {
+        const spin = (state.distance - previousDistance) / activeCarRig.wheelRadius
+        for (const wheel of activeCarRig.wheels) {
+          wheel.spinGroup.rotation.x -= spin
+          if (wheel.isFront) wheel.steerGroup.rotation.y = state.steer
         }
-
-        // Apply cube physics & gravity
-        c.mesh.position.x += c.vx * dt
-        c.mesh.position.z += c.vz * dt
-        c.mesh.position.y += c.vy * dt
-        c.vy -= 14 * dt
-        if (c.mesh.position.y <= c.size / 2) {
-          c.mesh.position.y = c.size / 2
-          c.vy = Math.abs(c.vy) > 1.2 ? -c.vy * 0.32 : 0
-        }
-        c.vx *= Math.pow(0.12, dt)
-        c.vz *= Math.pow(0.12, dt)
-        c.mesh.rotation.x += c.rx * dt
-        c.mesh.rotation.z += c.rz * dt
-        c.rx *= Math.pow(0.15, dt)
-        c.rz *= Math.pow(0.15, dt)
-      })
+        const body = activeCarRig.bodyGroup.rotation
+        const pitch = THREE.MathUtils.clamp(state.acceleration * .0016, -.05, .035)
+        const roll = THREE.MathUtils.clamp(-state.steer * state.speed ** 2 * .0008, -.072, .072)
+        body.x = THREE.MathUtils.damp(body.x, pitch, 10, dt)
+        body.z = THREE.MathUtils.damp(body.z, roll, 9, dt)
+      }
 
       // Check parking pad proximity
       let foundZone: ZoneDef | null = null
@@ -1211,15 +1148,61 @@ export function DriveMode({
         setActiveZone(foundZone)
       }
 
-      // Steady angled 3/4 overhead diorama camera (keeps world & labels upright)
-      const targetCamX = carX
-      const targetCamY = 13.5
-      const targetCamZ = carZ + 14.5
-      const camSmooth = 1 - Math.exp(-dt * 6)
-      camera.position.x += (targetCamX - camera.position.x) * camSmooth
-      camera.position.y += (targetCamY - camera.position.y) * camSmooth
-      camera.position.z += (targetCamZ - camera.position.z) * camSmooth
-      camera.lookAt(carX, 0.4, carZ)
+      // Keep north fixed while opening up the view ahead at speed.
+      const lead = state.speed * .14
+      const lookX = carX - Math.sin(state.angle) * lead
+      const lookZ = carZ - Math.cos(state.angle) * lead
+      const lift = Math.abs(state.speed) * .18 + Math.max(0, 1 - camera.aspect) * 8
+      camera.position.x = THREE.MathUtils.damp(camera.position.x, lookX, 6, dt)
+      camera.position.y = THREE.MathUtils.damp(camera.position.y, 14 + lift, 4, dt)
+      camera.position.z = THREE.MathUtils.damp(camera.position.z, lookZ + 15 + lift * .55, 6, dt)
+      camera.lookAt(lookX, .4, lookZ)
+      for (const board of billboards) {
+        const gap = board.position.z - carZ
+        board.visible = !(gap > 0 && gap < 5.5 && Math.abs(board.position.x - carX) < 4)
+      }
+
+      const map = mapRef.current?.getContext("2d")
+      if (map) {
+        map.setTransform(4, 0, 0, 4, 160, 132)
+        map.clearRect(-40, -33, 80, 76)
+        map.lineJoin = "round"
+        map.lineWidth = 4
+        map.strokeStyle = "#53606b"
+        map.beginPath()
+        map.roundRect(-loopX, -loopZ, loopX*2, loopZ*2, 6)
+        map.moveTo(-loopX, 0)
+        map.lineTo(loopX, 0)
+        map.moveTo(0, -loopZ)
+        map.lineTo(0, loopZ)
+        map.stroke()
+        map.fillStyle = "#cbd2d8"
+        map.font = "bold 4px monospace"
+        map.textAlign = "center"
+        map.fillText("STACK", 0, -13)
+        for (const stop of zones) {
+          map.fillStyle = stop.project ? L : stop.category === "Experience" ? "#83caff" : "#ffb96c"
+          map.fillRect(stop.x-1.7,stop.z-1.7,3.4,3.4)
+        }
+        map.save()
+        map.translate(carX,carZ)
+        map.rotate(-state.angle)
+        map.fillStyle = "#fff"
+        map.strokeStyle = "#111"
+        map.lineWidth = .7
+        map.beginPath()
+        map.moveTo(0,-4)
+        map.lineTo(2.9,3)
+        map.lineTo(0,2)
+        map.lineTo(-2.9,3)
+        map.closePath()
+        map.fill()
+        map.stroke()
+        map.restore()
+        map.fillStyle = WH
+        map.font = "bold 5.5px monospace"
+        map.fillText(Math.round(Math.abs(state.speed)*3.6) + " km/h",0,halfDepth+9)
+      }
 
       renderer.render(scene, camera)
       rafId = requestAnimationFrame(animate)
@@ -1232,6 +1215,9 @@ export function DriveMode({
       window.removeEventListener("keydown", onKeyDown)
       window.removeEventListener("keyup", onKeyUp)
       window.removeEventListener("resize", onResize)
+      window.removeEventListener("blur", clearInput)
+      disposeMeshes(scene)
+      dirLight.shadow.dispose()
       renderer.dispose()
       if (container.contains(renderer.domElement)) {
         container.removeChild(renderer.domElement)
@@ -1244,6 +1230,9 @@ export function DriveMode({
       keysRef.current[key] = true
     },
     onPointerUp: () => {
+      keysRef.current[key] = false
+    },
+    onPointerCancel: () => {
       keysRef.current[key] = false
     },
     onPointerLeave: () => {
@@ -1364,6 +1353,11 @@ export function DriveMode({
         </button>
       </div>
 
+      {started && (
+        <canvas ref={mapRef} width={320} height={304} aria-label="Drive map and speed"
+          className="pointer-events-none fixed right-4 top-18 z-10 w-24 rounded-xl border border-white/15 bg-[#0f1012]/85 md:top-auto md:bottom-4 md:w-40" />
+      )}
+
       {/* ── Bottom-Left Keyboard Hint (Desktop) ── */}
       {started && !activeZone && (
         <div
@@ -1380,7 +1374,7 @@ export function DriveMode({
             zIndex: 15,
           }}
         >
-          WASD / arrows to drive · R to reset · park on a pad to open it
+          WASD / arrows to drive · Space to drift · R to reset · park on a pad to open it
         </div>
       )}
 
@@ -1415,7 +1409,7 @@ export function DriveMode({
         <div
           style={{
             position: "fixed",
-            bottom: 28,
+            bottom: "clamp(92px, 12vh, 120px)",
             left: "50%",
             transform: "translateX(-50%)",
             width: "min(92vw, 28rem)",
@@ -1647,6 +1641,7 @@ function TouchBtn({
       type="button"
       {...props}
       style={{
+        touchAction: "none",
         width: 62,
         height: 62,
         borderRadius: "50%",

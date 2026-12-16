@@ -2399,6 +2399,7 @@ export default function App() {
           }
         >
           <DriveMode
+            paused={resumeOpen || !!selectedProject}
             onExitToCanvas={() => setViewMode("canvas")}
             onOpenResume={() => setResumeOpen(true)}
             onSelectProject={(p) => setSelectedProject(p)}
