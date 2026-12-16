@@ -5,10 +5,12 @@ import { ResumeModal } from "./components/ResumeModal"
 import { ArchitectureModal } from "./components/ArchitectureModal"
 import { ProjectFacecard } from "./components/ProjectFacecards"
 import { LiquidCursor } from "./components/LiquidCursor"
-import { StudioPortrait } from "./components/StudioPortrait"
+
 import { CanvasPortfolio } from "./components/CanvasPortfolio"
 import { MobileCanvasView } from "./components/MobileCanvasView"
 import { PortfolioChatbot } from "./components/PortfolioChatbot"
+
+const ParticleScene = React.lazy(() => import("./components/ParticleScene"))
 
 const DriveMode = React.lazy(() =>
   import("./components/DriveMode").then((m) => ({ default: m.DriveMode })),
@@ -418,7 +420,7 @@ function Hero({ onOpenResume }: { onOpenResume: () => void }) {
               borderRadius: "9999px",
               fontSize: "0.72rem",
             }}
-            className="font-mono text-[#bbccbb]"
+            className="font-mono text-[#bbccbb] max-w-full"
           >
             <span
               style={{
@@ -432,7 +434,7 @@ function Hero({ onOpenResume }: { onOpenResume: () => void }) {
             />
             <span style={{ color: L, fontWeight: 700 }}>⑂ main</span>
             <span style={{ color: "#3a4d3a" }}>•</span>
-            <span style={{ color: "#d5dfd5" }}>
+            <span className="truncate" style={{ color: "#d5dfd5" }}>
               $ git clone https://github.com/notkoushik/koushik.git
             </span>
             <button
@@ -545,6 +547,12 @@ function Hero({ onOpenResume }: { onOpenResume: () => void }) {
             HYDERABAD, TELANGANA
           </span>
         </div>
+      </div>
+
+      <div className="hero-particles" aria-hidden="true">
+        <Suspense fallback={null}>
+          <ParticleScene variant="hero" />
+        </Suspense>
       </div>
 
       {/* Middle Grid: Bio Narrative & Editorial Photo */}
@@ -751,19 +759,6 @@ function Hero({ onOpenResume }: { onOpenResume: () => void }) {
           </div>
         </div>
 
-        {/* Clean Studio Portrait with Lime Frame Accents */}
-        <div
-          className="list-portrait mx-auto sm:mx-0"
-          style={{
-            position: "relative",
-            alignSelf: "center",
-            justifySelf: "end",
-            width: "clamp(260px, 34vw, 440px)",
-            maxWidth: "100%",
-          }}
-        >
-          <StudioPortrait src={portraitImg} alt="Koushik Botcha" showStatusBar />
-        </div>
       </div>
 
       {/* Stats Bar */}
@@ -1145,8 +1140,6 @@ function ListShowcase({ onOpenResume, onSelectProject }: {
       const height = window.innerHeight
       const bounds = work.getBoundingClientRect()
       if (bounds.bottom < 0) return
-      const cover = clamp((height - bounds.top) / height)
-      hero.style.setProperty("--cover", String(cover))
       if (!wide.matches) return
       // Read positions together, then reveal each incoming preview across a short scroll distance.
       const tops = entries.map(entry => entry.getBoundingClientRect().top)
@@ -2052,6 +2045,12 @@ function Contact() {
         }}
       >
         <Label n="06" text="CONTACT & INQUIRIES" />
+
+        <div className="contact-particles" aria-hidden="true">
+          <Suspense fallback={null}>
+            <ParticleScene variant="contact" />
+          </Suspense>
+        </div>
 
         {/* Giant Email Headline with Lime Hover */}
         <div style={{ marginBottom: "3.5rem" }}>
